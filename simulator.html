@@ -1,0 +1,348 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Supply chain resilience simulator</title>
+<meta name="claude:search" content="An interactive supply chain resilience simulator built on one generic node and edge engine. Pick an industry preset (steel, refinery, pharmaceuticals or a telecom validation case), choose up to three failures and see time to survive, time to recover, lost output, a resilience curve, a ranked list of bottlenecks and mitigation options. Styled as a ruled planning table on stone paper with brick red accents.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Schibsted+Grotesk:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#e7e4df,#171513);--panel:light-dark(#ffffff,#211e1b);--ink:light-dark(#141210,#ece8e2);--mute:light-dark(#5d574f,#a8a097);--rule:light-dark(#cdc7be,#3a3530);--acc:#c8371e;--acc2:light-dark(#fbe3dc,#4a1f16);--amb:light-dark(#f3dfa8,#5a4515);--blue:light-dark(#2f5d8a,#8fb6e0);--ok:light-dark(#dbe7d4,#26361f)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Schibsted Grotesk",system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-weight:700;line-height:1.1;margin:0}
+h2{font-size:24px;margin-bottom:6px}
+.wrap{max-width:1240px;margin:0 auto;padding-inline:16px}
+section{padding-block:28px;border-top:1px solid var(--rule)}
+.panel{background:var(--panel);border:1px solid var(--rule);border-radius:6px;padding:16px}
+.mute{color:var(--mute);font-size:14px}
+select,input,button,textarea{font:inherit;font-size:16px;color:var(--ink);background:var(--panel);border:1px solid var(--rule);border-radius:4px;min-height:44px;padding:6px 10px}
+button{cursor:pointer;font-weight:500}
+button.go{background:var(--acc);border-color:var(--acc);color:#fff}
+:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+table{border-collapse:collapse;width:100%;font-size:14px}
+th,td{text-align:left;padding:7px 8px;border-bottom:1px solid var(--rule);vertical-align:top}
+th{font-weight:500;color:var(--mute);font-size:13px}
+td.n,th.n{text-align:right;font-variant-numeric:tabular-nums}
+pre,.scroll{overflow-x:auto}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;color:var(--mute)}.stack td:empty{display:none}}
+</style>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+<body>
+
+<style>
+header{padding:28px 0 18px}
+header h1{font-size:clamp(32px,5vw,50px);letter-spacing:-.01em}
+.top{display:flex;flex-wrap:wrap;gap:12px;align-items:end;margin-top:16px}
+.top label{display:grid;gap:4px;font-size:14px;color:var(--mute)}
+.badge{display:inline-block;background:var(--acc2);color:light-dark(#7a1f0e,#ffd2c6);border-radius:3px;padding:2px 8px;font-size:13px}
+</style>
+<header class="wrap">
+  <h1>Supply chain resilience simulator</h1>
+  <p class="mute" style="max-width:780px;margin:8px 0 0">One generic engine for any industry. Every node and link is described with the same short form. The engine finds how long the plant survives a failure (TTS), how long recovery takes (TTR), what is lost, and which fix moves the risk most.</p>
+  <div class="top">
+    <label>Industry preset<select id="preset"><option value="steel">Steel: integrated plant</option><option value="refinery">Refinery: coastal refinery</option><option value="pharma">Pharmaceuticals: tablet maker</option><option value="telecom">Telecom: INSEAD case validation</option></select></label>
+    <label>Constraint (model suggests, you confirm)<select id="constraint"></select></label>
+    <span id="cnote" class="mute" style="padding-bottom:10px"></span>
+  </div>
+  <p id="pnote" class="mute" style="margin:10px 0 0"><span class="badge">Test data</span> <span id="pnotetxt"></span></p>
+</header>
+
+<style>
+.map{display:grid;gap:10px}
+.stage{display:grid;grid-template-columns:150px minmax(0,1fr);gap:10px;align-items:start}
+.stage b{font-size:14px;padding-top:8px}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chip{border:1px solid var(--rule);background:var(--panel);border-radius:4px;padding:6px 10px;font-size:14px;line-height:1.25;min-width:150px}
+.chip small{display:block;color:var(--mute);font-size:13px}
+.chip.Failed{background:var(--acc);border-color:var(--acc);color:#fff}.chip.Failed small{color:#ffe3dc}
+.chip.Affected{background:var(--amb);border-color:light-dark(#d9b85c,#8a6a1f)}
+@media(max-width:600px){.stage{grid-template-columns:1fr}.stage b{padding:0}}
+</style>
+<section class="wrap" aria-labelledby="h-map">
+  <h2 id="h-map">The chain</h2>
+  <p class="mute">Red is a failure you chose. Amber is a node hit through the chain. The figure is the lowest output it reached in the run.</p>
+  <div id="map" class="map"></div>
+</section>
+
+<style>
+.fails{display:grid;gap:8px}
+.frow{display:grid;grid-template-columns:minmax(0,2.2fr) minmax(0,1fr) 90px 100px 100px;gap:8px;align-items:end}
+.frow label{display:grid;gap:3px;font-size:13px;color:var(--mute)}
+.frow .info{grid-column:1/-1;font-size:13px;color:var(--mute);margin-top:-2px}
+@media(max-width:760px){.frow{grid-template-columns:1fr 1fr}.frow label:first-child{grid-column:1/-1}}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:10px;margin:18px 0}
+.kpi{background:var(--panel);border:1px solid var(--rule);border-radius:6px;padding:12px}
+.kpi span{display:block;font-size:13px;color:var(--mute)}
+.kpi b{font-size:26px;line-height:1.15}
+.kpi.hot b{color:var(--acc)}
+#curve{width:100%;height:300px;display:block}
+</style>
+<section class="wrap" aria-labelledby="h-sim">
+  <h2 id="h-sim">Run a disruption</h2>
+  <p class="mute">Pick up to three failures. Day 0 is the normal stock level of each buffer. Typical and Severe take their numbers from the scenario table below; Custom uses your own.</p>
+  <div id="fails" class="fails panel"></div>
+  <div id="kpis" class="kpis"></div>
+  <div class="panel">
+    <b>Plant output and customer service, day by day</b>
+    <svg id="curve" role="img" aria-label="Plant output and customer service over 180 days"></svg>
+    <div class="mute"><span style="color:var(--acc)">&#9632;</span> Output at the constraint &nbsp; <span style="color:var(--blue)">&#9632;</span> Customer service</div>
+  </div>
+</section>
+
+<style>
+.tabs{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0}
+.tabs button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.bar{height:10px;background:var(--acc);border-radius:2px}
+.band{font-size:13px;padding:1px 6px;border-radius:3px}
+.band.High{background:var(--acc);color:#fff}.band.Medium{background:var(--amb)}.band.Low{background:var(--ok)}
+</style>
+<section class="wrap" aria-labelledby="h-rank">
+  <h2 id="h-rank">Where the chain is most exposed</h2>
+  <p class="mute">Every node tested one at a time with its own scenario, starting from its low point stock (a bad day). This list does not change with the failures you pick above.</p>
+  <div class="tabs" id="rtabs"><button data-w="typ" aria-pressed="true">Typical</button><button data-w="sev" aria-pressed="false">Severe</button></div>
+  <div class="scroll"><table class="stack" id="rank"></table></div>
+</section>
+
+<section class="wrap" aria-labelledby="h-mit">
+  <h2 id="h-mit">What fixes it</h2>
+  <p class="mute">Each lever is tested on the chosen node. Enter a yearly cost to rank levers by saving per rupee. Apply the best lever to the top node and the next bottleneck moves up.</p>
+  <div class="top" style="margin:8px 0 12px"><label>Node<select id="mnode"></select></label><button id="shift" class="go">Apply best fix and re-rank, 5 rounds</button></div>
+  <div class="scroll"><table class="stack" id="mit"></table></div>
+  <div id="shiftout" style="margin-top:14px"></div>
+</section>
+
+<style>
+.dt input,.dt select{min-height:36px;font-size:15px;padding:4px 6px;width:100%}
+.dt td{padding:4px}
+details{margin-top:10px}
+summary{cursor:pointer;font-weight:500;min-height:44px;display:flex;align-items:center}
+textarea{width:100%;min-height:160px;font:13px/1.4 ui-monospace,monospace}
+</style>
+<section class="wrap" aria-labelledby="h-data">
+  <h2 id="h-data">The data form</h2>
+  <p class="mute">This is all a company enters. Stock is in days of the node's own normal output. Catch up capacity is worked out from capacity and normal output. Changes rerun everything at once.</p>
+  <details open><summary>Nodes</summary><div class="scroll"><table class="dt" id="tnodes"></table></div></details>
+  <details><summary>Links (who feeds whom)</summary><p class="mute">Dependency 100% means the input is essential. Below 100% means the input is one part of a mix, such as captive coal at 25% of coal. Split is the share of the supplier's output going to this customer.</p><div class="scroll"><table class="dt" id="tlinks"></table></div></details>
+  <details><summary>Failure scenarios and backups</summary><div class="scroll"><table class="dt" id="tscen"></table></div></details>
+  <details><summary>Copy or load the whole model</summary><p class="mute">Copy this text to save a model, or paste a filled model and load it.</p><textarea id="json" aria-label="Model as text"></textarea><div class="top"><button id="copy">Copy</button><button id="load">Load pasted model</button><span id="jmsg" class="mute"></span></div></details>
+  <div id="issues" class="mute" style="margin-top:8px"></div>
+</section>
+
+<section class="wrap" aria-labelledby="h-how">
+  <h2 id="h-how">How the engine works</h2>
+  <div class="scroll"><table class="stack">
+    <thead><tr><th>Step</th><th>What it does</th></tr></thead>
+    <tbody>
+      <tr><td>1 Check</td><td>Links point to real nodes, every node has an input, one constraint is confirmed.</td></tr>
+      <tr><td>2 Paths</td><td>Finds each node's routes to the constraint. Nodes before it starve it; nodes after it block it.</td></tr>
+      <tr><td>3 Days</td><td>Every stock is held in days of normal need, so tonnes, barrels and packs compare directly.</td></tr>
+      <tr><td>4 TTS</td><td>Stock runs out before the backup starts: stock over shortfall. Otherwise switch days plus remaining stock over the shortfall the backup cannot cover. After the constraint, the same rule uses free storage space (blocking).</td></tr>
+      <tr><td>5 Loss</td><td>Exposure is TTR minus TTS. Lost output is the shortfall over the exposure, reduced by the backup once it starts, valued per unit.</td></tr>
+      <tr><td>6 Simulation</td><td>Runs 180 days. Each day every node makes the least of its capacity, what its inputs allow and the space downstream. Essential inputs limit by the weakest; mixed inputs add up. Stocks rebuild using spare capacity.</td></tr>
+      <tr><td>7 Fixes</td><td>Tests five levers, applies the best one and re-ranks, so the next bottleneck shows.</td></tr>
+    </tbody></table></div>
+  <p class="mute" style="margin-top:12px">Limits of this version: up to three failures at once; fixed repair times, no probabilities; one product per chain; the response follows fixed rules rather than an optimiser; slow cost, cash, reputation and rule changes are outside the model.</p>
+</section>
+<footer class="wrap mute" style="padding:20px 16px 40px">Presets are made up test data, modelled on Indian plants. The telecom preset reproduces the published INSEAD case.</footer>
+
+<script src="engine.js"></script>
+<script src="preset_steel.js"></script>
+<script src="preset_others.js"></script>
+<script>
+{
+const $ = id => document.getElementById(id);
+const esc = v => String(v == null ? "" : v).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const clone = o => JSON.parse(JSON.stringify(o));
+let state = { preset: "steel", model: clone(PRESETS.steel), fails: [], which: "typ", costs: {} };
+
+function defaultFails(m) {
+  const pick = { steel: "N7a", refinery: "U6", pharma: "A3", telecom: "T3C" }[state.preset];
+  const first = m.nodes.find(n => n.id === pick) ? pick : m.nodes[0].id;
+  return [{ node: first, sc: "typ", start: 5, lost: 0.5, dur: 10 }, { node: "", sc: "typ", start: 5, lost: 0.5, dur: 10 }, { node: "", sc: "typ", start: 5, lost: 0.5, dur: 10 }];
+}
+function money(v) {
+  const m = state.model.settings;
+  if (m.currency === "$") return "$" + (v / 1e9).toFixed(v >= 1e10 ? 1 : 2) + " bn";
+  return "Rs " + (v / 1e7).toLocaleString("en-IN", { maximumFractionDigits: v >= 1e9 ? 0 : 1 }) + " cr";
+}
+const days = v => v == null ? "Not reached" : (v >= 999 ? "Not reached" : (+v).toFixed(v < 10 ? 1 : 0));
+const pct = v => Math.round(v * 100) + "%";
+
+function constraintUI() {
+  const m = state.model, sug = Engine.suggestConstraint(m);
+  if (!m.settings.constraint) m.settings.constraint = sug;
+  $("constraint").innerHTML = m.nodes.filter(n => n.arch !== "PASS").map(n => `<option value="${esc(n.id)}" ${n.id === m.settings.constraint ? "selected" : ""}>${esc(n.name)}${n.id === sug ? " (suggested)" : ""}</option>`).join("");
+  const c = m.nodes.find(n => n.id === m.settings.constraint);
+  const spare = c && c.cap > 0 ? 1 - c.normal / c.cap : 0;
+  $("cnote").textContent = c ? `Runs at ${pct(c.normal / c.cap)} of capacity.` + (spare > 0.1 ? " It has spare capacity, so some lost output could be made up later." : " Lost output is treated as lost for good.") : "";
+  $("pnotetxt").textContent = state.model.note || "";
+}
+
+function failsUI() {
+  const m = state.model;
+  const opts = sel => `<option value="">None</option>` + m.nodes.filter(n => n.arch !== "SINK" || true).map(n => `<option value="${esc(n.id)}" ${n.id === sel ? "selected" : ""}>${esc(n.id)}  ${esc(n.name)}</option>`).join("");
+  $("fails").innerHTML = state.fails.map((f, i) => {
+    const sc = f.node && m.scen[f.node] ? m.scen[f.node] : null;
+    const info = sc ? (f.sc === "cus" ? "Custom values" : `${esc(sc[f.sc].what)}: ${pct(sc[f.sc].lost)} of capacity lost for ${sc[f.sc].ttr} days. Backup: ${esc(sc.backup.src)}, ${pct(sc.backup.share)} after ${sc.backup.sw} days.`) : "";
+    return `<div class="frow">
+      <label>Failure ${i + 1}<select id="fn${i}" data-i="${i}" data-k="node">${opts(f.node)}</select></label>
+      <label>Scenario<select id="fs${i}" data-i="${i}" data-k="sc"><option value="typ" ${f.sc === "typ" ? "selected" : ""}>Typical</option><option value="sev" ${f.sc === "sev" ? "selected" : ""}>Severe</option><option value="cus" ${f.sc === "cus" ? "selected" : ""}>Custom</option></select></label>
+      <label>Start day<input id="fd${i}" type="number" min="1" max="179" value="${f.start}" data-i="${i}" data-k="start"></label>
+      <label>Custom lost %<input id="fl${i}" type="number" min="0" max="100" value="${Math.round(f.lost * 100)}" data-i="${i}" data-k="lost" ${f.sc === "cus" ? "" : "disabled"}></label>
+      <label>Custom days<input id="fu${i}" type="number" min="1" max="180" value="${f.dur}" data-i="${i}" data-k="dur" ${f.sc === "cus" ? "" : "disabled"}></label>
+      <div class="info">${info}</div></div>`;
+  }).join("");
+}
+
+function failList() {
+  const m = state.model;
+  return state.fails.filter(f => f.node && m.scen[f.node]).map(f => {
+    const s = m.scen[f.node], bk = s.backup || { share: 0, sw: 0 };
+    const lost = f.sc === "cus" ? f.lost : s[f.sc].lost, dur = f.sc === "cus" ? f.dur : s[f.sc].ttr;
+    return { node: f.node, start: +f.start, lost: +lost, dur: +dur, share: +bk.share, sw: +bk.sw };
+  });
+}
+
+function runSim() {
+  const m = state.model, r = Engine.simulate(m, failList());
+  const k = r.metrics, unitsK = v => (v / 1000).toLocaleString("en-IN", { maximumFractionDigits: 1 });
+  const cards = [
+    ["Output lost", k.lostUnits >= 1e6 ? (k.lostUnits / 1e6).toFixed(1) + " million" : unitsK(k.lostUnits) + " thousand", m.settings.unit, k.lostDays > 0],
+    ["Loss", money(k.loss), m.settings.valueNote || "", k.loss > 0],
+    ["TTS, days until the constraint is hit", days(k.timeToImpact), "", false],
+    ["TTS, days until customers are hit", days(k.timeToCustomer), "", false],
+    ["TTR, days until output is normal", k.timeToRecover == null ? (k.beyondHorizon ? "Beyond 180" : "No loss") : days(k.timeToRecover), "", false],
+    ["Lowest output", pct(k.lowest), "at the constraint", k.lowest < 0.95],
+    ["Lowest customer service", pct(k.lowestService), "share of demand met", k.lowestService < 0.95],
+    ["First stock to run out", r.firstOut ? r.firstOut.name : "None", r.firstOut ? "day " + r.firstOut.day : "", false]
+  ];
+  $("kpis").innerHTML = cards.map(c => `<div class="kpi ${c[3] ? "hot" : ""}"><span>${esc(c[0])}</span><b>${esc(c[1])}</b><span>${esc(c[2])}</span></div>`).join("");
+  drawMap(r.status);
+  state.lastSim = r;
+  drawCurve();
+}
+
+function drawMap(status) {
+  const m = state.model, stages = [];
+  m.nodes.forEach(n => { if (stages.indexOf(n.stage) < 0) stages.push(n.stage); });
+  $("map").innerHTML = stages.map(s => `<div class="stage"><b>${esc(s)}</b><div class="chips">${m.nodes.filter(n => n.stage === s).map(n => {
+    const st = status[n.id] || { status: "Normal", low: 1 };
+    return `<div class="chip ${st.status}" title="${esc(Engine.ARCH[n.arch])}">${esc(n.id)}  ${esc(n.name)}<small>${esc(Engine.ARCH[n.arch])} · ${st.status} ${pct(st.low)}</small></div>`;
+  }).join("")}</div></div>`).join("");
+}
+
+function drawCurve() {
+  const svg = $("curve"), r = state.lastSim; if (!r) return;
+  const W = svg.clientWidth || 600, H = 300, L = 44, R = 12, T = 14, B = 30;
+  const x = d => L + (d - 1) / 179 * (W - L - R), y = v => T + (1 - Math.min(1.1, v) / 1.1) * (H - T - B);
+  const line = (arr) => arr.map((v, i) => (i ? "L" : "M") + x(i + 1).toFixed(1) + " " + y(v).toFixed(1)).join(" ");
+  const grid = [0, 0.25, 0.5, 0.75, 1].map(v => `<line x1="${L}" x2="${W - R}" y1="${y(v)}" y2="${y(v)}" stroke="var(--rule)"/><text x="${L - 6}" y="${y(v) + 4}" text-anchor="end" font-size="12" fill="var(--mute)">${v * 100}%</text>`).join("");
+  const xt = [1, 30, 60, 90, 120, 150, 180].map(d => `<text x="${x(d)}" y="${H - 10}" text-anchor="${d === 1 ? "start" : d === 180 ? "end" : "middle"}" font-size="12" fill="var(--mute)">day ${d}</text>`).join("");
+  const fb = failList().map(f => `<rect x="${x(f.start)}" y="${T}" width="${Math.max(1, x(Math.min(180, f.start + f.dur)) - x(f.start))}" height="${H - T - B}" fill="var(--acc)" opacity=".08"/>`).join("");
+  svg.setAttribute("viewBox", `0 0 ${W} ${H}`);
+  svg.innerHTML = fb + grid + xt + `<path d="${line(r.rec.service)}" fill="none" stroke="var(--blue)" stroke-width="2" stroke-dasharray="5 4"/><path d="${line(r.rec.plant)}" fill="none" stroke="var(--acc)" stroke-width="2.5"/>`;
+}
+
+function rankUI() {
+  const a = Engine.analyse(state.model, state.which);
+  state.lastRank = a;
+  const max = Math.max(1, ...a.ranked.map(r => r.loss));
+  $("rank").innerHTML = `<thead><tr><th>Rank</th><th>Node</th><th>Position</th><th class="n">TTS days</th><th class="n">TTR days</th><th class="n">Exposure days</th><th class="n">Loss</th><th>Risk index</th></tr></thead><tbody>` +
+    a.ranked.map(r => `<tr><td>${r.rank}</td><td>${esc(r.id)}  ${esc(r.name)}</td><td>${esc(r.cls)}</td><td class="n">${days(r.tts)}</td><td class="n">${(+r.ttr).toFixed(0)}</td><td class="n">${r.exposure.toFixed(1)}</td><td class="n">${r.loss > 0 ? money(r.loss) : "None"}</td><td><div style="display:flex;gap:8px;align-items:center"><div class="bar" style="width:${Math.max(2, r.loss / max * 100)}px"></div><span class="band ${r.band}">${r.rei.toFixed(2)} ${r.band}</span></div></td></tr>`).join("") + "</tbody>";
+  const top = a.ranked[0];
+  const cur = $("mnode").value;
+  $("mnode").innerHTML = a.ranked.filter(r => r.loss > 0).map(r => `<option value="${esc(r.id)}">${esc(r.id)}  ${esc(r.name)}</option>`).join("");
+  if (cur && [...$("mnode").options].some(o => o.value === cur)) $("mnode").value = cur;
+  mitUI();
+}
+
+function mitUI() {
+  const id = $("mnode").value;
+  if (!id) { $("mit").innerHTML = "<tbody><tr><td>No node causes a loss in this scenario.</td></tr></tbody>"; return; }
+  const c = state.costs[id] || {};
+  const res = Engine.mitigate(state.model, state.which, id, state.costs);
+  $("mit").innerHTML = `<thead><tr><th>Lever</th><th class="n">Loss saved</th><th class="n">Loss left</th><th>Yearly cost, Rs crore</th><th class="n">Saving per rupee</th></tr></thead><tbody>` + res.map(r => `<tr><td>${esc(r.name)}</td><td class="n">${r.saved > 0 ? money(r.saved) : "None"}</td><td class="n">${money(r.newLoss)}</td><td><input type="number" min="0" step="0.1" id="cost-${esc(id)}-${r.key}" data-node="${esc(id)}" data-lever="${r.key}" value="${c[r.key] != null ? c[r.key] / 1e7 : ""}" aria-label="Cost of ${esc(r.name)}" style="max-width:140px;min-height:36px"></td><td class="n">${r.perRupee != null ? r.perRupee.toFixed(1) : ""}</td></tr>`).join("") + "</tbody>";
+}
+
+function shiftUI() {
+  const seq = Engine.bottleneckShift(state.model, state.which, 5, state.costs);
+  const max = Math.max(...seq.map(s => s.total), 1);
+  $("shiftout").innerHTML = `<div class="panel"><b>Bottleneck shift</b><table class="stack" style="margin-top:6px"><thead><tr><th>Round</th><th>Top risk</th><th>Total exposed loss</th><th>Fix applied</th></tr></thead><tbody>` +
+    seq.map((s, i) => `<tr><td>${i + 1}</td><td>${s.top ? esc(s.top) + "  " + esc(s.topName) : "No exposed node left"}</td><td><div style="display:flex;gap:8px;align-items:center"><div class="bar" style="width:${Math.max(2, s.total / max * 160)}px"></div>${money(s.total)}</div></td><td>${esc(s.applied || "")}</td></tr>`).join("") + "</tbody></table><p class='mute' style='margin:8px 0 0'>The fixes are applied to a copy. Your data is unchanged.</p></div>";
+}
+
+const NF = [["id", "ID", "t"], ["name", "Name", "t"], ["arch", "Type", "a"], ["stage", "Stage", "t"], ["cap", "Capacity a day", "n"], ["normal", "Normal output a day", "n"], ["stockAvg", "Average stock, days", "n"], ["stockLow", "Low point stock, days", "n"], ["stockMax", "Storage space, days", "n"], ["passage", "Shared passage", "t"]];
+function dataUI() {
+  const m = state.model;
+  const archSel = (v, attrs) => `<select ${attrs}>${Object.entries(Engine.ARCH).map(([k, t]) => `<option value="${k}" ${k === v ? "selected" : ""}>${esc(t)}</option>`).join("")}</select>`;
+  $("tnodes").innerHTML = `<thead><tr>${NF.map(f => `<th>${f[1]}</th>`).join("")}</tr></thead><tbody>` + m.nodes.map((n, i) => `<tr>${NF.map(f => {
+    const a = `id="n-${i}-${f[0]}" data-t="node" data-i="${i}" data-f="${f[0]}" aria-label="${esc(f[1])} of ${esc(n.id)}"`;
+    if (f[2] === "a") return `<td>${archSel(n.arch, a)}</td>`;
+    return `<td><input ${a} ${f[2] === "n" ? 'type="number" step="any"' : ""} value="${esc(n[f[0]] == null ? "" : (f[2] === "n" ? +(+n[f[0]]).toFixed(2) : n[f[0]]))}" style="min-width:${f[0] === "name" ? 200 : 80}px"></td>`;
+  }).join("")}</tr>`).join("") + "</tbody>";
+  $("tlinks").innerHTML = `<thead><tr><th>From</th><th>To</th><th>Dependency %</th><th>Split %</th></tr></thead><tbody>` + m.links.map((l, i) => `<tr>${["from", "to", "dep", "split"].map(f => `<td><input id="l-${i}-${f}" data-t="link" data-i="${i}" data-f="${f}" ${f === "dep" || f === "split" ? 'type="number" step="any"' : ""} value="${f === "dep" || f === "split" ? (l[f] == null ? "" : +(l[f] * 100).toFixed(1)) : esc(l[f])}" aria-label="${f} of link ${i + 1}"></td>`).join("")}</tr>`).join("") + "</tbody>";
+  const sf = [["typ.what", "Typical: what happens", "t"], ["typ.lost", "Typical lost %", "p"], ["typ.ttr", "Typical TTR days", "n"], ["sev.what", "Severe: what happens", "t"], ["sev.lost", "Severe lost %", "p"], ["sev.ttr", "Severe TTR days", "n"], ["backup.src", "Backup", "t"], ["backup.share", "Backup covers %", "p"], ["backup.sw", "Days to switch", "n"]];
+  $("tscen").innerHTML = `<thead><tr><th>Node</th>${sf.map(f => `<th>${f[1]}</th>`).join("")}</tr></thead><tbody>` + m.nodes.map(n => {
+    const s = m.scen[n.id] || (m.scen[n.id] = { typ: { what: "", lost: 0, ttr: 0 }, sev: { what: "", lost: 0, ttr: 0 }, backup: { src: "", share: 0, sw: 0 } });
+    return `<tr><td>${esc(n.id)}</td>${sf.map(f => { const [a, b] = f[0].split("."); const v = s[a][b]; return `<td><input id="s-${esc(n.id)}-${a}-${b}" data-t="scen" data-n="${esc(n.id)}" data-f="${f[0]}" ${f[2] !== "t" ? 'type="number" step="any"' : ""} value="${f[2] === "p" ? +(v * 100).toFixed(1) : esc(v)}" style="min-width:${f[2] === "t" ? 190 : 70}px" aria-label="${esc(f[1])} for ${esc(n.id)}"></td>`; }).join("")}</tr>`;
+  }).join("") + "</tbody>";
+  $("json").value = JSON.stringify(m, null, 1);
+  const iss = Engine.validate(m);
+  $("issues").textContent = iss.length ? "Check the data: " + iss.join(" ") : "Data check: no problems found.";
+}
+
+function rerun(all) { constraintUI(); if (all) dataUI(); rankUI(); runSim(); save(); }
+
+function loadPreset(p) {
+  state.preset = p; state.model = clone(PRESETS[p]); state.costs = {};
+  state.fails = defaultFails(state.model); $("shiftout").innerHTML = "";
+  failsUI(); rerun(true);
+}
+
+$("preset").addEventListener("change", e => loadPreset(e.target.value));
+$("constraint").addEventListener("change", e => { state.model.settings.constraint = e.target.value; rerun(false); });
+$("fails").addEventListener("change", e => {
+  const t = e.target, i = +t.dataset.i, k = t.dataset.k; if (!k) return;
+  const f = state.fails[i];
+  if (k === "node" || k === "sc") f[k] = t.value; else if (k === "lost") f.lost = Math.min(100, Math.max(0, +t.value)) / 100; else f[k] = Math.max(1, +t.value || 1);
+  if (k === "node" || k === "sc") failsUI();
+  runSim(); save();
+});
+$("rtabs").addEventListener("click", e => { const b = e.target.closest("button"); if (!b) return; state.which = b.dataset.w; [...$("rtabs").children].forEach(x => x.setAttribute("aria-pressed", x === b)); $("shiftout").innerHTML = ""; rankUI(); });
+$("mnode").addEventListener("change", mitUI);
+$("mit").addEventListener("change", e => { const t = e.target; if (!t.dataset.lever) return; const c = state.costs[t.dataset.node] = state.costs[t.dataset.node] || {}; if (t.value === "") delete c[t.dataset.lever]; else c[t.dataset.lever] = +t.value * 1e7; mitUI(); });
+$("shift").addEventListener("click", shiftUI);
+document.querySelector("#h-data").parentElement.addEventListener("change", e => {
+  const t = e.target, m = state.model;
+  if (t.dataset.t === "node") { const n = m.nodes[+t.dataset.i], f = t.dataset.f; n[f] = (NF.find(x => x[0] === f)[2] === "n") ? +t.value : t.value; }
+  else if (t.dataset.t === "link") { const l = m.links[+t.dataset.i], f = t.dataset.f; l[f] = (f === "dep" || f === "split") ? (t.value === "" ? null : +t.value / 100) : t.value; }
+  else if (t.dataset.t === "scen") { const [a, b] = t.dataset.f.split("."); const s = m.scen[t.dataset.n]; s[a][b] = b === "lost" || b === "share" ? +t.value / 100 : (b === "what" || b === "src" ? t.value : +t.value); }
+  else return;
+  failsUI(); rerun(false); $("json").value = JSON.stringify(m, null, 1);
+  const iss = Engine.validate(m); $("issues").textContent = iss.length ? "Check the data: " + iss.join(" ") : "Data check: no problems found.";
+});
+$("copy").addEventListener("click", async () => { try { await navigator.clipboard.writeText($("json").value); $("jmsg").textContent = "Copied."; } catch (e) { $("json").select(); $("jmsg").textContent = "Select all and copy by hand."; } });
+$("load").addEventListener("click", () => {
+  try { const m = JSON.parse($("json").value); if (!m.nodes || !m.links) throw 0; m.scen = m.scen || {}; m.settings = m.settings || {}; state.model = m; state.fails = defaultFails(m); failsUI(); rerun(true); $("jmsg").textContent = "Loaded."; }
+  catch (e) { $("jmsg").textContent = "That text is not a valid model."; }
+});
+new ResizeObserver(drawCurve).observe($("curve"));
+
+function save() { try { localStorage.setItem("scr-sim-v1", JSON.stringify({ preset: state.preset })); } catch (e) {} }
+const hot = window.claude && window.claude.hot;
+if (hot) hot.snapshot(() => ({ preset: state.preset, model: state.model, fails: state.fails, which: state.which, costs: state.costs }));
+function start(d) {
+  if (d && d.model) { Object.assign(state, d); $("preset").value = state.preset; failsUI(); rerun(true); return; }
+  let p = "steel"; try { const s = JSON.parse(localStorage.getItem("scr-sim-v1") || "{}"); if (s.preset && PRESETS[s.preset]) p = s.preset; } catch (e) {}
+  $("preset").value = p; loadPreset(p);
+}
+if (hot && hot.ready) hot.ready(start); else start(hot && hot.data ? hot.data : {});
+}
+</script>
+</body>
+</html>
