@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Chain Shock</title>
-<meta name="claude:search" content="Chain Shock is a supply chain resilience strategy game. You run an Indian steel plant, refinery or tablet maker for eight quarters, spend a resilience budget on stock, backups, spare capacity and spares, then face monsoons, cyclones, rake shortages, export bans and breakdowns. A dark control room screen with amber alerts, a live chain map, a day by day output curve, debriefs and a score.">
+<meta name="claude:search" content="Chain Shock is a supply chain resilience simulation game. Players describe their own steel plant, refinery or tablet maker, invest a budget to remove bottlenecks, face announced and surprise risks each quarter, choose responses, and are scored on profit, resilience and customer service over a year, then ranked on a leaderboard. Dark control room look with amber alerts.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Schibsted+Grotesk:wght@400;500;700;800&display=swap" rel="stylesheet">
 <style>
@@ -20,64 +20,96 @@ button:disabled{opacity:.45;cursor:not-allowed}
 :focus-visible{outline:3px solid var(--amb);outline-offset:2px}
 .mute{color:var(--mute);font-size:14px}
 .panel{background:var(--p);border:1px solid var(--rule);border-radius:10px;padding:16px}
+.screen{display:none}
+.row{display:flex;flex-wrap:wrap;gap:10px;align-items:end;margin-top:14px}
+.row label{display:grid;gap:4px;font-size:13px;color:var(--mute)}
+table{border-collapse:collapse;width:100%;font-size:14px}
+th,td{text-align:left;padding:8px;border-bottom:1px solid var(--rule);vertical-align:top}
+th{color:var(--mute);font-weight:500}
+td.n,th.n{text-align:right;font-variant-numeric:tabular-nums}
+.scroll{overflow-x:auto}
+.steps{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 14px}
+.steps span{font-size:13px;padding:4px 10px;border-radius:20px;background:var(--p2);color:var(--mute)}
+.steps span.on{background:var(--amb);color:#1a1400;font-weight:700}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style>
 </head>
 <body>
 
 <style>
-#intro{min-height:100vh;display:grid;align-items:center;padding:32px 0;background:radial-gradient(ellipse at 70% 20%,#3a2a05 0,transparent 55%),var(--bg)}
+#lobby{min-height:100vh;align-items:center;padding:32px 0;background:radial-gradient(ellipse at 70% 20%,#3a2a05 0,transparent 55%),var(--bg)}
 .hero{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:32px;align-items:center}
 .hero h1{font-size:clamp(44px,8vw,96px);letter-spacing:-.02em}
 .hero h1 span{color:var(--amb)}
-.lead{font-size:19px;color:#cfd5db;max-width:560px;margin:14px 0 22px}
+.lead{font-size:19px;color:#cfd5db;max-width:580px;margin:14px 0 18px}
 .levels{display:grid;gap:10px}
 .lv{display:grid;grid-template-columns:auto 1fr;gap:14px;align-items:center;text-align:left;padding:14px;background:var(--p);border:1px solid var(--rule)}
 .lv[aria-pressed=true]{border-color:var(--amb);background:#2a2410}
 .lv b{display:block;font-size:18px}.lv small{color:var(--mute);font-weight:400;font-size:14px}
 .ico{width:46px;height:46px;border-radius:8px;display:grid;place-items:center;font-weight:800;font-size:18px;background:var(--p2);color:var(--amb)}
-.row{display:flex;flex-wrap:wrap;gap:10px;align-items:end;margin-top:14px}
-.row label{display:grid;gap:4px;font-size:13px;color:var(--mute)}
-.art{width:100%;height:auto;display:block}
-@media(max-width:820px){.hero{grid-template-columns:1fr}.art{max-height:260px}}
+.how{display:grid;gap:8px;margin:0;padding:0;list-style:none;counter-reset:s}
+.how li{counter-increment:s;display:grid;grid-template-columns:34px 1fr;gap:10px;align-items:start;background:var(--p);border:1px solid var(--rule);border-radius:10px;padding:12px}
+.how li::before{content:counter(s);width:34px;height:34px;border-radius:50%;background:var(--amb);color:#1a1400;font-weight:800;display:grid;place-items:center}
+.how b{display:block}.how span{color:var(--mute);font-size:14px}
+@media(max-width:860px){.hero{grid-template-columns:1fr}}
 </style>
-<section id="intro">
+<section id="lobby" class="screen" style="display:grid">
   <div class="wrap hero">
     <div>
       <h1>Chain <span>Shock</span></h1>
-      <p class="lead">Run an Indian plant for two years. Spend your resilience budget before each quarter, then ride out whatever the monsoon, the ports, the railways and the world throw at you.</p>
+      <p class="lead">Describe your own plant's supply chain, fix its bottlenecks within a budget, then steer it through a year of monsoons, cyclones, sanctions and breakdowns. Every quarter is scored. The highest yearly score wins.</p>
       <div class="levels" id="levels">
-        <button class="lv" data-l="steel" aria-pressed="true"><span class="ico">St</span><span><b>Steel plant</b><small>10 million tonnes a year. Imported coking coal, captive ore, rail rakes, a plant that runs flat out.</small></span></button>
-        <button class="lv" data-l="refinery" aria-pressed="false"><span class="ico">Rf</span><span><b>Coastal refinery</b><small>12 million tonnes a year. Crude through Hormuz and Suez, hydrogen, catalysts, a product pipeline.</small></span></button>
-        <button class="lv" data-l="pharma" aria-pressed="false"><span class="ico">Rx</span><span><b>Tablet maker</b><small>Generic medicines. APIs from China, regulators watching, slow approvals to switch suppliers.</small></span></button>
+        <button class="lv" data-l="steel" aria-pressed="true"><span class="ico">St</span><span><b>Steel plant</b><small>Imported coking coal, captive ore, rail rakes, blast furnaces running flat out.</small></span></button>
+        <button class="lv" data-l="refinery" aria-pressed="false"><span class="ico">Rf</span><span><b>Coastal refinery</b><small>Crude through Hormuz and Suez, hydrogen, catalysts, a product pipeline to depots.</small></span></button>
+        <button class="lv" data-l="pharma" aria-pressed="false"><span class="ico">Rx</span><span><b>Tablet maker</b><small>APIs from China, slow regulatory approval to switch suppliers, a long trade pipeline.</small></span></button>
       </div>
       <div class="row">
-        <label>Your name<input id="pname" maxlength="24" value="Plant head" autocomplete="off"></label>
-        <label>Game code (same code, same events)<input id="seed" maxlength="12" value="IIMU2026" autocomplete="off"></label>
-        <button class="go" id="startBtn">Start the game</button>
+        <label>Your name or team<input id="pname" maxlength="24" value="" placeholder="e.g. Team Jamshedpur" autocomplete="off"></label>
+        <label>Game code (everyone in a class uses the same one)<input id="seed" maxlength="12" value="IIMU2026" autocomplete="off"></label>
+        <button class="go" id="toSetup">Next: describe your chain</button>
       </div>
-      <p class="mute" style="margin-top:12px">All plant data is made up test data, modelled on Indian plants. Everything runs in your browser. <a href="simulator.html" style="color:var(--amb)">Open the full model</a>.</p>
+      <p class="mute" id="lobbyErr" style="color:var(--red);min-height:20px;margin:8px 0 0"></p>
+      <p class="mute" style="margin:4px 0 0">Starting data is made up test data modelled on Indian plants; change it to match yours. Everything is calculated in your browser. <a href="simulator.html" style="color:var(--amb)">Open the full model</a>.</p>
     </div>
-    <svg class="art" viewBox="0 0 520 420" role="img" aria-label="A plant at night with a chain of linked facilities, one link glowing red">
-      <rect x="0" y="300" width="520" height="120" fill="#181b20"/>
-      <g fill="#232830"><rect x="40" y="190" width="70" height="110"/><rect x="125" y="150" width="46" height="150"/><rect x="185" y="210" width="120" height="90"/><rect x="320" y="120" width="38" height="180"/><rect x="372" y="175" width="100" height="125"/></g>
-      <g fill="#f2a900" opacity=".9"><rect x="52" y="205" width="10" height="8"/><rect x="78" y="230" width="10" height="8"/><rect x="200" y="225" width="12" height="8"/><rect x="240" y="245" width="12" height="8"/><rect x="390" y="195" width="10" height="8"/><rect x="430" y="220" width="10" height="8"/><rect x="333" y="140" width="10" height="8"/></g>
-      <path d="M140 150 q10 -40 -6 -70 q-14 -26 4 -50" stroke="#3a414b" stroke-width="14" fill="none" stroke-linecap="round"/>
-      <path d="M338 120 q12 -36 -4 -64" stroke="#3a414b" stroke-width="12" fill="none" stroke-linecap="round"/>
-      <g stroke-width="4" fill="none"><path d="M30 350 H490" stroke="#3a414b"/></g>
-      <g><circle cx="60" cy="350" r="16" fill="#1b1f25" stroke="#6aa9ff" stroke-width="3"/><circle cx="160" cy="350" r="16" fill="#1b1f25" stroke="#6aa9ff" stroke-width="3"/><circle cx="260" cy="350" r="18" fill="#3a0d0e" stroke="#e5484d" stroke-width="4"/><circle cx="360" cy="350" r="16" fill="#1b1f25" stroke="#f2a900" stroke-width="3"/><circle cx="460" cy="350" r="16" fill="#1b1f25" stroke="#f2a900" stroke-width="3"/></g>
-      <circle cx="260" cy="350" r="30" fill="none" stroke="#e5484d" stroke-width="2" opacity=".5"/>
-      <text x="260" y="398" fill="#e5484d" font-size="15" text-anchor="middle" font-family="Schibsted Grotesk,sans-serif" font-weight="700">one link fails</text>
-    </svg>
+    <ol class="how" aria-label="How to play">
+      <li><span><b>Describe your chain</b><span>Answer about 11 questions on stock, suppliers and backups. The game builds your chain and shows its bottlenecks.</span></span></li>
+      <li><span><b>Invest your budget</b><span>Each quarter, buy permanent fixes: more stock, storage, dual sourcing, spare capacity, spares. Watch the bottleneck move.</span></span></li>
+      <li><span><b>Read the risk brief</b><span>Early warnings arrive. For each one, choose a response, from waiting to paying for an early backup.</span></span></li>
+      <li><span><b>Run the quarter</b><span>The warned risks strike, sometimes with a surprise. See your output day by day against your own unprotected chain.</span></span></li>
+      <li><span><b>Get scored</b><span>Points for profit protected, resilience kept and customers served. Four quarters make your yearly score and your rank.</span></span></li>
+    </ol>
   </div>
 </section>
 
 <style>
-#game{display:none;padding-bottom:48px}
-.hud{position:sticky;top:0;z-index:5;background:#0d0f12ee;border-bottom:1px solid var(--rule);backdrop-filter:blur(4px)}
+.qs{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:10px;margin-top:14px}
+.q{background:var(--p);border:1px solid var(--rule);border-radius:10px;padding:12px;display:grid;gap:6px}
+.q b{font-size:15px}.q small{color:var(--mute);font-size:13px}
+.q .in{display:grid;grid-template-columns:minmax(0,1fr) 110px;gap:10px;align-items:center}
+.q input[type=range]{accent-color:var(--amb);min-height:30px;padding:0;border:0;background:none}
+</style>
+<section id="setup" class="screen wrap" style="padding:28px 16px 48px">
+  <div class="steps" id="st1"></div>
+  <h2 style="font-size:36px">Describe your chain</h2>
+  <p class="mute" style="max-width:820px;margin:6px 0 0">These are the facts that decide how resilient this kind of plant is. The starting values describe a typical Indian plant; move them to match yours, or keep them. Everyone with the same game code faces the same events, so your answers decide your result.</p>
+  <div class="qs" id="qs"></div>
+  <p id="setupErr" style="color:var(--red);min-height:20px"></p>
+  <div class="row"><button id="back1">Back</button><button class="go" id="toPlay">Build my chain and start the year</button></div>
+</section>
+
+<style>
+.hud{position:sticky;top:0;z-index:5;background:#0d0f12ee;border-bottom:1px solid var(--rule)}
 .hudin{display:flex;flex-wrap:wrap;gap:8px 22px;align-items:center;padding-block:10px}
 .hud b{font-size:20px}.hud span{display:block;font-size:12px;color:var(--mute)}
-.hud .grow{flex:1}
+.grow{flex:1}
+.brief{display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));gap:12px;margin-top:12px}
+.warn{background:#2a1f05;border:1px solid #6a4f0a;border-radius:10px;padding:14px}
+.warn h3{font-size:19px;margin:2px 0 4px}
+.warn .tag{font-size:12px;color:var(--amb);font-weight:700}
+.opt{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:10px;align-items:center;padding:8px 10px;border:1px solid var(--rule);border-radius:8px;margin-top:6px;background:var(--p);cursor:pointer}
+.opt input{min-height:20px;width:20px;accent-color:var(--amb)}
+.opt small{display:block;color:var(--mute);font-size:13px}
+.opt:has(input:checked){border-color:var(--amb)}
 .board{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:16px;margin-top:16px}
 @media(max-width:900px){.board{grid-template-columns:1fr}}
 .stage{display:grid;grid-template-columns:110px minmax(0,1fr);gap:8px;margin-bottom:8px}
@@ -87,346 +119,464 @@ button:disabled{opacity:.45;cursor:not-allowed}
 .chip small{display:block;color:var(--mute);font-weight:400;font-size:12px}
 .chip.r-High{border-color:var(--red);box-shadow:inset 3px 0 0 var(--red)}
 .chip.r-Medium{border-color:var(--amb);box-shadow:inset 3px 0 0 var(--amb)}
-.chip.r-Low{box-shadow:inset 3px 0 0 #6b7480}
 .chip.sel{outline:2px solid var(--ink)}
-.chip.hit{background:#3a0d0e;border-color:var(--red)}
 .chip.up::after{content:" +";color:var(--grn);font-weight:800}
 @media(max-width:600px){.stage{grid-template-columns:1fr}}
-.lev{display:grid;gap:8px;margin-top:10px}
-.lever{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px;align-items:center;padding:10px;border:1px solid var(--rule);border-radius:8px;background:var(--p2)}
-.lever small{display:block;color:var(--mute);font-size:13px}
 .kv{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:10px 0}
 .kv div{background:var(--p2);border-radius:8px;padding:8px}.kv span{display:block;font-size:12px;color:var(--mute)}.kv b{font-size:18px}
-.log{font-size:14px;color:#cfd5db;margin:8px 0 0;padding-left:18px}
+.lever{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px;align-items:center;padding:10px;border:1px solid var(--rule);border-radius:8px;background:var(--p2);margin-top:8px}
+.lever small{display:block;color:var(--mute);font-size:13px}
+.lever.best{border-color:var(--grn)}
+.top5 li{margin:4px 0}
 </style>
-<section id="game">
+<section id="play" class="screen">
   <div class="hud"><div class="wrap hudin">
-    <div><span>Plant</span><b id="hLevel">Steel plant</b></div>
-    <div><span>Quarter</span><b id="hQ">1 of 8</b></div>
+    <div><span>Player</span><b id="hName">Team</b></div>
+    <div><span>Quarter</span><b id="hQ">1 of 4</b></div>
     <div><span>Budget left</span><b id="hBud" style="color:var(--amb)">0</b></div>
-    <div><span>Loss avoided</span><b id="hSaved" style="color:var(--grn)">0</b></div>
-    <div><span>Score</span><b id="hScore">0</b></div>
+    <div><span>Profit so far</span><b id="hProfit">0</b></div>
+    <div><span>Points</span><b id="hPts">0</b></div>
     <div class="grow"></div>
     <button class="go" id="runTop">Run the quarter</button>
-    <button id="restart">New game</button>
   </div></div>
-
-  <div class="wrap">
+  <div class="wrap" style="padding-bottom:48px">
+    <div class="steps" id="st2" style="margin-top:14px"></div>
+    <div class="panel">
+      <h2 style="font-size:28px" id="qTitle">Quarter 1</h2>
+      <p class="mute" id="qHint" style="margin:4px 0 0"></p>
+      <div class="brief" id="brief"></div>
+      <p class="mute" style="margin:10px 0 0">Responses last for this quarter only and are paid from the budget. A surprise you were not warned about may also strike.</p>
+    </div>
     <div class="board">
       <div class="panel">
-        <h2 style="font-size:26px">Risk radar</h2>
-        <p class="mute" style="margin:4px 0 12px">Red and amber edges show where a Severe failure would hurt most today. Tap a node to see it and buy fixes. A green plus means you have upgraded it.</p>
+        <h2 style="font-size:24px">Your chain and its bottlenecks</h2>
+        <p class="mute" style="margin:4px 0 10px">Red and amber edges show where a severe failure would hurt most, given what you entered. Tap a node to fix it. A green plus marks a node you have upgraded.</p>
         <div id="map"></div>
+        <h3 style="font-size:16px;margin-top:12px">Top bottlenecks now</h3>
+        <ol class="top5 mute" id="top5"></ol>
       </div>
       <div class="panel" id="shop">
-        <h2 style="font-size:26px" id="sTitle">Pick a node</h2>
+        <h2 style="font-size:24px" id="sTitle">Pick a node</h2>
         <p class="mute" id="sSub"></p>
         <div class="kv" id="sKv"></div>
-        <div class="lev" id="sLev"></div>
-        <h3 style="font-size:16px;margin-top:16px">Bought this game</h3>
-        <ul class="log" id="bought"><li class="mute">Nothing yet.</li></ul>
+        <div id="sLev"></div>
+        <h3 style="font-size:16px;margin-top:14px">Permanent fixes bought</h3>
+        <ul class="mute" id="bought" style="padding-left:18px"></ul>
       </div>
     </div>
-    <div class="panel" style="margin-top:16px;display:flex;flex-wrap:wrap;gap:14px;align-items:center;justify-content:space-between">
-      <div><h2 style="font-size:24px" id="qTitle">Quarter 1: April to June</h2><p class="mute" id="qHint" style="margin:4px 0 0"></p></div>
-      <button class="go" id="runBtn" style="font-size:18px;padding:12px 22px">Run the quarter</button>
-    </div>
+    <div class="row" style="justify-content:flex-end"><button class="go" id="runBtn" style="font-size:18px;padding:12px 22px">Run the quarter</button></div>
   </div>
 </section>
 
 <style>
-#res{display:none}
 .events{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:10px;margin:12px 0}
 .ev{background:#2a1012;border:1px solid #5a1e22;border-radius:10px;padding:12px}
 .ev b{display:block;font-size:17px}
-.ev.ok{background:#0f2a1f;border-color:#1f5a40}
+.ev .tag{font-size:12px;font-weight:700;color:var(--red)}
 .big{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:10px;margin:12px 0}
 .big div{background:var(--p2);border-radius:10px;padding:12px}.big span{display:block;font-size:13px;color:var(--mute)}.big b{font-size:26px}
 #curve{width:100%;height:260px;display:block}
 .debrief{background:var(--p2);border-left:4px solid var(--amb);padding:12px 14px;margin-top:12px;border-radius:0}
+.meter{height:10px;background:var(--p2);border-radius:5px;overflow:hidden;margin-top:6px}.meter i{display:block;height:100%;background:var(--amb)}
 </style>
-<section id="res" class="wrap" style="margin-top:16px">
+<section id="res" class="screen wrap" style="padding:20px 16px 48px">
+  <div class="steps" id="st3"></div>
   <div class="panel">
-    <h2 style="font-size:28px" id="rTitle">What happened</h2>
+    <h2 style="font-size:30px" id="rTitle">Quarter results</h2>
     <div class="events" id="rEvents"></div>
     <div class="big" id="rBig"></div>
-    <svg id="curve" role="img" aria-label="Plant output over the quarter, yours against an unprotected plant"></svg>
-    <p class="mute" style="margin:4px 0 0">The quarter plus 30 days of spillover. <span style="color:var(--amb)">&#9632;</span> Your plant &nbsp; <span style="color:#6b7480">&#9632;</span> Same events with no upgrades</p>
+    <svg id="curve" role="img" aria-label="Plant output over the quarter, yours against your unprotected chain"></svg>
+    <p class="mute" style="margin:4px 0 0">The quarter plus 30 days of spillover. <span style="color:var(--amb)">&#9632;</span> Your plant &nbsp; <span style="color:#6b7480">&#9632;</span> Your chain as first described, with no fixes or responses</p>
     <div class="debrief" id="rDebrief"></div>
+    <h3 style="font-size:18px;margin-top:16px">How this quarter was scored</h3>
+    <div class="scroll"><table id="rScore"></table></div>
     <div class="row"><button class="go" id="nextBtn">Next quarter</button></div>
   </div>
 </section>
 
 <style>
-#end{display:none;padding:40px 0 60px}
 .grade{font-size:120px;font-weight:800;line-height:1;color:var(--amb)}
-table{border-collapse:collapse;width:100%;font-size:14px}
-th,td{text-align:left;padding:8px;border-bottom:1px solid var(--rule)}
-th{color:var(--mute);font-weight:500}
-td.n{text-align:right;font-variant-numeric:tabular-nums}
-.scroll{overflow-x:auto}
 </style>
-<section id="end" class="wrap">
+<section id="end" class="screen wrap" style="padding:32px 16px 60px">
   <div class="panel" style="display:grid;grid-template-columns:auto minmax(0,1fr);gap:24px;align-items:center">
     <div class="grade" id="eGrade">B</div>
-    <div><h2 style="font-size:34px" id="eTitle">Two years done</h2><p id="eText" style="color:#cfd5db;margin:8px 0 0"></p></div>
+    <div><h2 style="font-size:34px" id="eTitle">Year done</h2><p id="eText" style="color:#cfd5db;margin:8px 0 0"></p></div>
   </div>
   <div class="panel" style="margin-top:16px">
     <h3 style="font-size:20px">Quarter by quarter</h3>
     <div class="scroll"><table id="eTable"></table></div>
   </div>
   <div class="panel" style="margin-top:16px">
-    <h3 style="font-size:20px">Best scores on this device</h3>
+    <h3 style="font-size:20px" id="lbTitle">Leaderboard</h3>
+    <p class="mute" id="lbNote"></p>
     <div class="scroll"><table id="eBoard"></table></div>
-    <div class="row"><button class="go" id="again">Play again</button></div>
+    <div class="row"><button id="refreshLb">Refresh</button><button class="go" id="again">Play again</button></div>
   </div>
 </section>
 
 <script src="engine.js"></script>
 <script src="preset_steel.js"></script>
 <script src="preset_others.js"></script>
+<script src="leaderboard.js"></script>
 <script>
 {
 const $ = id => document.getElementById(id);
 const esc = v => String(v == null ? "" : v).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const clone = o => JSON.parse(JSON.stringify(o));
+const Q = 4, H = 120;
 const QN = ["April to June", "July to September", "October to December", "January to March"];
 const LEVEL = { steel: "Steel plant", refinery: "Coastal refinery", pharma: "Tablet maker" };
-// events: node, share of capacity lost, days, quarters where likely (1 to 4), weight
-const EVENTS = {
+const STEPS = ["Describe your chain", "Invest and respond", "Results", "Year score"];
+const node = (m, id) => m.nodes.find(n => n.id === id);
+const setStock = (m, id, d, lowF, maxF) => { const n = node(m, id); n.stockAvg = d; n.stockLow = d * (lowF || 0.65); n.stockMax = Math.max(d * (maxF || 1.7), d + 1); };
+
+// ---------- setup questions (each changes the preset model) ----------
+const SETUP = {
   steel: [
-    ["N1a", 0.5, 40, [2], 3, "Monsoon flooding slows the iron ore mines"],
-    ["N3", 1, 12, [3, 1], 2, "Cyclone shuts the import port"],
-    ["N3b", 0.4, 25, [3, 4, 1, 2], 2, "Indian Railways rake shortage"],
-    ["N7a", 1, 10, [1, 2, 3, 4], 2, "Hot strip mill main drive fails"],
-    ["N5a", 0.5, 60, [1, 2, 3, 4], 0.6, "Coke oven battery damaged"],
-    ["S2", 0.6, 3, [1, 2, 3, 4], 1.5, "Oxygen plant trips"],
-    ["N2", 0.7, 70, [1, 2, 3, 4], 0.6, "Main coal supplier country halts exports"],
-    ["N5d", 0.33, 6, [1, 2, 3, 4], 1.5, "Tuyere and stave failure in a blast furnace"],
-    ["S5", 0.5, 30, [1], 2, "Summer water shortage"],
-    ["S6", 1, 60, [1, 2, 3, 4], 0.8, "Roll supplier stops supply"],
-    ["N4", 0.8, 20, [1, 2, 3, 4], 0.8, "Conveyor gallery fire in the yard"],
-    ["S1", 1, 20, [1, 2, 3, 4], 1, "Main ferro alloy supplier stops"]
+    ["out", "Crude steel made a day", "tonnes", 5000, 60000, 100, 27400, (m, v) => m.settings.outputPerDay = v],
+    ["margin", "Margin on a tonne of steel", "Rs", 3000, 40000, 500, 15000, (m, v) => m.settings.valuePerUnit = v],
+    ["bf", "Blast furnaces running", "count", 1, 6, 1, 3, (m, v) => { m.scen.N5d.typ.lost = 1 / v; m.scen.N5d.sev.lost = 1 / v; }],
+    ["imp", "Share of coking coal that is imported", "%", 0, 100, 5, 75, (m, v) => { m.links.find(l => l.from === "N3").dep = v / 100; m.links.find(l => l.from === "N1b").dep = 1 - v / 100; }],
+    ["coalB", "Share of imported coal other countries could replace", "%", 0, 100, 5, 40, (m, v) => m.scen.N2.backup.share = v / 100],
+    ["ore", "Iron ore stock in the plant yard", "days", 2, 45, 1, 15, (m, v) => setStock(m, "N4o", v)],
+    ["coal", "Coal stock in the plant yard", "days", 2, 45, 1, 20, (m, v) => setStock(m, "N4c", v)],
+    ["port", "Coal stock at the port", "days", 0, 30, 1, 8, (m, v) => setStock(m, "N3", v)],
+    ["slab", "Slab yard space before it is full", "days", 2, 20, 1, 7, (m, v) => { const n = node(m, "N6b"); n.stockMax = Math.max(v, n.stockAvg + 0.5); }],
+    ["o2", "Liquid oxygen storage", "hours", 1, 48, 1, 4, (m, v) => setStock(m, "S2", v / 24, 0.9, 1.2)],
+    ["road", "Share of rail loads road can carry in a rake shortage", "%", 0, 60, 5, 20, (m, v) => m.scen.N3b.backup.share = v / 100],
+    ["fg", "Finished steel stock at plant and stockyards", "days", 3, 45, 1, 20, (m, v) => { setStock(m, "N8", Math.min(5, v / 4)); setStock(m, "N9", v - Math.min(5, v / 4)); }]
   ],
   refinery: [
-    ["P1", 0.8, 40, [1, 2, 3, 4], 1, "Tension in the Strait of Hormuz"],
-    ["C2", 1, 100, [1, 2, 3, 4], 1, "New sanctions stop Russian crude"],
-    ["R1", 1, 10, [1, 3], 2, "Cyclone damages the mooring buoy"],
-    ["U6", 1, 15, [1, 2, 3, 4], 1.5, "Hydrogen unit reformer fails"],
-    ["U1", 0.5, 6, [1, 2, 3, 4], 1.5, "Crude unit heater tube leak"],
-    ["K1", 1, 90, [1, 2, 3, 4], 1, "Catalyst shipment stuck abroad"],
-    ["D2", 0.8, 10, [1, 2, 3, 4], 1.2, "Product pipeline leak"],
-    ["G1", 0.5, 15, [1, 2, 3, 4], 1.2, "RLNG cargo delayed"],
-    ["U4", 1, 10, [1, 2, 3, 4], 1.2, "Hydrocracker compressor trips"],
-    ["R2", 0.5, 40, [1, 2, 3, 4], 0.6, "Fire at a port crude tank"],
-    ["U7", 0.8, 3, [1, 2, 3, 4], 1.2, "Captive power and steam fail"],
-    ["S1", 0.5, 60, [4, 1], 1.2, "Ethanol shortfall after a weak sugar season"]
+    ["out", "Crude processed a day", "tonnes", 5000, 100000, 500, 33000, (m, v) => m.settings.outputPerDay = v],
+    ["margin", "Refining margin on a tonne of crude", "Rs", 1000, 12000, 100, 4300, (m, v) => m.settings.valuePerUnit = v],
+    ["me", "Share of crude from the Middle East", "%", 0, 100, 5, 45, (m, v) => m.links.find(l => l.from === "C1").dep = v / 100],
+    ["ru", "Share of crude from Russia", "%", 0, 100, 5, 35, (m, v) => m.links.find(l => l.from === "C2").dep = v / 100],
+    ["tanks", "Crude stock in port and refinery tanks", "days", 3, 40, 1, 13, (m, v) => { setStock(m, "R2", v * 0.54); setStock(m, "R3", v * 0.46); }],
+    ["spr", "Share of Hormuz crude the reserve and spot cargoes could replace", "%", 0, 100, 5, 30, (m, v) => m.scen.P1.backup.share = v / 100],
+    ["h2", "Share of hydrogen merchant supply could replace", "%", 0, 100, 5, 20, (m, v) => m.scen.U6.backup.share = v / 100],
+    ["cat", "Catalyst and chemical stock", "days", 10, 180, 5, 60, (m, v) => setStock(m, "K1", v)],
+    ["prod", "Product tank stock at the refinery", "days", 2, 30, 1, 8, (m, v) => setStock(m, "B1", v)],
+    ["depot", "Product stock at depots", "days", 2, 40, 1, 10, (m, v) => setStock(m, "D3", v)],
+    ["pipe", "Share of pipeline volume road and rail could carry", "%", 0, 100, 5, 40, (m, v) => m.scen.D2.backup.share = v / 100]
   ],
   pharma: [
-    ["A3", 1, 110, [1, 2, 3, 4], 0.8, "China restricts API exports"],
-    ["A1", 0.8, 90, [3, 4], 1.2, "Chinese starting material plants shut for pollution checks"],
-    ["P1", 0.8, 50, [1, 2, 3, 4], 1, "Lockdown at Chinese ports"],
-    ["F2", 0.6, 45, [1, 2, 3, 4], 0.8, "Regulator observation stops a compression line"],
-    ["U1", 1, 21, [2], 1.5, "Microbes found in the purified water system"],
-    ["F1", 0.5, 8, [1, 2, 3, 4], 1.5, "Fluid bed dryer breaks down"],
-    ["Q1", 0.7, 45, [1, 2, 3, 4], 0.8, "Data integrity finding at the quality lab"],
-    ["E1", 1, 75, [1, 2, 3, 4], 1, "Excipient supplier fails quality checks"],
-    ["M1", 1, 45, [1, 2, 3, 4], 1.2, "Packaging vendor fails"],
-    ["C2", 0.4, 10, [1, 2, 3, 4], 1.2, "Distributors go on strike"],
-    ["U2", 0.8, 5, [2, 3], 1.2, "Transformer failure"],
-    ["G1", 0.7, 20, [2], 1.5, "Monsoon floods the finished goods warehouse"]
+    ["out", "Packs made a day", "packs", 10000, 2000000, 10000, 200000, (m, v) => m.settings.outputPerDay = v],
+    ["margin", "Contribution on a pack", "Rs", 1, 200, 1, 12, (m, v) => m.settings.valuePerUnit = v],
+    ["china", "Share of API imported from China", "%", 0, 100, 5, 60, (m, v) => { m.links.find(l => l.from === "A3").dep = v / 100; m.links.find(l => l.from === "A2").dep = 1 - v / 100; }],
+    ["api", "API stock at the plant", "days", 5, 180, 5, 60, (m, v) => setStock(m, "W1", v)],
+    ["transit", "API on the way from China", "days", 0, 60, 1, 20, (m, v) => setStock(m, "A3", v)],
+    ["alt", "Months to bring in an approved alternative API source", "months", 1, 18, 1, 5, (m, v) => { m.scen.A3.backup.sw = v * 30; m.scen.A2.backup.sw = v * 30; }],
+    ["altS", "Share of API need the alternative source could cover", "%", 0, 100, 5, 50, (m, v) => { m.scen.A3.backup.share = v / 100; m.scen.A2.backup.share = v / 100; }],
+    ["exc", "Excipient stock", "days", 5, 120, 5, 45, (m, v) => setStock(m, "W2", v)],
+    ["pack", "Packaging material stock", "days", 5, 90, 5, 30, (m, v) => setStock(m, "W3", v)],
+    ["fg", "Finished goods at the plant warehouse", "days", 5, 90, 5, 30, (m, v) => setStock(m, "G1", v)],
+    ["trade", "Stock with forwarding agents and distributors", "days", 5, 90, 5, 35, (m, v) => { setStock(m, "C1", v * 0.43); setStock(m, "C2", v * 0.57); }]
   ]
 };
-// lever cost in days of margin
-const LEVERS = [
-  { k: "stock", n: "Hold 7 more days of stock", d: "Buys time when supply stops.", cost: 0.5, ok: n => (n.stockMax > 0 || n.arch === "BUF" || n.arch === "DIST") && n.arch !== "PASS" },
-  { k: "storage", n: "Add 7 days of storage space", d: "Keeps upstream running when something downstream stops.", cost: 0.8, ok: n => n.arch !== "PASS" && n.arch !== "SINK" },
-  { k: "fast", n: "Pre-agree the backup (switch twice as fast)", d: "Contracts signed in advance.", cost: 0.6, ok: (n, s) => s.backup.share > 0 && s.backup.sw > 1 },
-  { k: "big", n: "Dual source (backup covers 25 points more)", d: "A second approved supplier or route.", cost: 1.2, ok: (n, s) => s.backup.share < 1 && n.arch !== "SINK" },
-  { k: "par", n: "Spare parallel capacity (a third less lost)", d: "A standby unit or line.", cost: 3, ok: n => n.arch !== "SINK" },
-  { k: "rep", n: "Critical spares and repair contract (30 percent faster repair)", d: "Shorter time to recover.", cost: 0.8, ok: n => n.arch !== "SINK" }
+
+// ---------- risk catalogue: node, share lost, days, likely quarters, weight, title, early warning ----------
+const RISKS = {
+  steel: [
+    ["N1a", 0.5, 45, [2], 3, "Monsoon flooding at the iron ore mines", "The weather office forecasts an above normal monsoon over Odisha and Jharkhand."],
+    ["N3", 1, 14, [3, 1], 2, "Cyclone shuts the import port", "A depression is forming in the Bay of Bengal and may become a cyclone."],
+    ["N3b", 0.45, 25, [3, 4, 1, 2], 2, "Indian Railways rake shortage", "Power plants are stocking coal and the railways are diverting rakes to them."],
+    ["N7a", 1, 12, [1, 2, 3, 4], 1.5, "Hot strip mill main drive fails", "Maintenance reports rising vibration on the mill's main drive motor."],
+    ["N5a", 0.5, 60, [1, 2, 3, 4], 0.6, "Coke oven battery damaged", "Wall temperatures in one coke oven battery are drifting out of range."],
+    ["S2", 0.6, 4, [1, 2, 3, 4], 1.5, "Oxygen plant trips", "The gas supplier warns of compressor trouble at the oxygen plant."],
+    ["N2", 0.7, 75, [1, 2, 3, 4], 0.7, "Main coal supplier country halts exports", "Talk of export curbs and strikes at the main coking coal supplier country."],
+    ["N5d", 0.33, 7, [1, 2, 3, 4], 1.5, "Tuyere and stave failure in a blast furnace", "Cooling water readings on one blast furnace are unusual."],
+    ["S5", 0.5, 35, [1], 2, "Summer water shortage", "Reservoir levels upstream of the plant are falling early."],
+    ["S6", 1, 60, [1, 2, 3, 4], 0.8, "Roll supplier stops supply", "The overseas roll maker reports a fire at its forge."],
+    ["N4", 0.8, 20, [1, 2, 3, 4], 0.8, "Conveyor gallery fire in the yard", "A conveyor belt audit finds heavy coal dust build up."],
+    ["S1", 1, 25, [1, 2, 3, 4], 1, "Main ferro alloy supplier stops", "The main ferro alloy supplier faces a power shortage."]
+  ],
+  refinery: [
+    ["P1", 0.8, 40, [1, 2, 3, 4], 1, "Tankers stop moving through the Strait of Hormuz", "Naval tension in the Gulf is rising and insurers are raising premiums."],
+    ["C2", 1, 100, [1, 2, 3, 4], 1, "New sanctions stop Russian crude", "Western governments are drafting tighter sanctions on Russian oil."],
+    ["R1", 1, 12, [1, 3], 2, "Cyclone damages the mooring buoy", "A cyclone watch has been issued for the coast."],
+    ["U6", 1, 18, [1, 2, 3, 4], 1.5, "Hydrogen unit reformer fails", "Tube wall temperatures in the reformer are climbing."],
+    ["U1", 0.5, 7, [1, 2, 3, 4], 1.5, "Crude unit heater tube leak", "Inspection finds thinning on crude heater tubes."],
+    ["K1", 1, 90, [1, 2, 3, 4], 1, "Catalyst shipment stuck abroad", "The catalyst maker's home port faces a long strike."],
+    ["D2", 0.8, 12, [1, 2, 3, 4], 1.2, "Product pipeline leak", "Pressure readings show a possible weak section on the product pipeline."],
+    ["G1", 0.6, 20, [1, 2, 3, 4], 1.2, "RLNG cargo delayed", "LNG spot prices spike and a cargo may be diverted."],
+    ["U4", 1, 12, [1, 2, 3, 4], 1.2, "Hydrocracker compressor trips", "The recycle gas compressor shows bearing wear."],
+    ["R2", 0.5, 40, [1, 2, 3, 4], 0.6, "Fire at a port crude tank", "A tank roof seal inspection is overdue."],
+    ["U7", 0.8, 4, [1, 2, 3, 4], 1.2, "Captive power and steam fail", "Grid frequency swings are tripping turbines in the region."],
+    ["S1", 0.5, 60, [4, 1], 1.2, "Ethanol shortfall after a weak sugar season", "Cane output is forecast to be below last year."]
+  ],
+  pharma: [
+    ["A3", 1, 110, [1, 2, 3, 4], 0.8, "China restricts API exports", "Beijing signals export licences for some APIs."],
+    ["A1", 0.8, 90, [3, 4], 1.2, "Chinese starting material plants shut for pollution checks", "Pollution inspections are announced in Chinese chemical zones."],
+    ["P1", 0.8, 50, [1, 2, 3, 4], 1, "Lockdown at Chinese ports", "A new outbreak is reported near a major Chinese port."],
+    ["F2", 0.6, 45, [1, 2, 3, 4], 0.8, "Regulator observation stops a compression line", "An overseas regulator schedules a surprise inspection."],
+    ["U1", 1, 21, [2], 1.5, "Microbes found in the purified water system", "Monsoon humidity is raising microbial counts in utilities."],
+    ["F1", 0.5, 8, [1, 2, 3, 4], 1.5, "Fluid bed dryer breaks down", "The dryer's fan bearings are overdue for service."],
+    ["Q1", 0.7, 45, [1, 2, 3, 4], 0.8, "Data integrity finding at the quality lab", "An internal audit flags weak audit trails on lab instruments."],
+    ["E1", 1, 75, [1, 2, 3, 4], 1, "Excipient supplier fails quality checks", "The excipient supplier had a batch rejected by another customer."],
+    ["M1", 1, 45, [1, 2, 3, 4], 1.2, "Packaging vendor fails", "The foil supplier is in a payment dispute with its bank."],
+    ["C2", 0.4, 12, [1, 2, 3, 4], 1.2, "Distributors go on strike", "Chemists' associations threaten a strike over trade margins."],
+    ["U2", 0.8, 6, [2, 3], 1.2, "Transformer failure", "Storms are forecast over the plant's region."],
+    ["G1", 0.7, 20, [2], 1.5, "Monsoon floods the finished goods warehouse", "Heavy rain warnings for the warehouse district."]
+  ]
+};
+
+// permanent fixes, cost in days of margin
+const FIXES = [
+  { k: "stock", n: "Hold 7 more days of stock", d: "More time when supply stops.", c: 0.5, e: "stock", ok: n => (n.stockMax > 0 || n.arch === "BUF" || n.arch === "DIST") && n.arch !== "PASS" },
+  { k: "storage", n: "Add 7 days of storage space", d: "Upstream keeps running when something downstream stops.", c: 0.8, e: null, ok: n => n.arch !== "PASS" && n.arch !== "SINK" },
+  { k: "fast", n: "Pre-agree the backup (switch twice as fast)", d: "Contracts signed in advance.", c: 0.6, e: "fasterBackup", ok: (n, s) => s.backup.share > 0 && s.backup.sw > 1 },
+  { k: "big", n: "Dual source (backup covers 25 points more)", d: "A second approved supplier or route.", c: 1.2, e: "biggerBackup", ok: (n, s) => s.backup.share < 1 && n.arch !== "SINK" },
+  { k: "par", n: "Spare parallel capacity (a third less lost)", d: "A standby unit or line.", c: 3, e: "parallel", ok: n => n.arch !== "SINK" },
+  { k: "rep", n: "Critical spares and repair contract (30 percent faster repair)", d: "Shorter time to recover.", c: 0.8, e: "repair", ok: n => n.arch !== "SINK" }
+];
+// responses to a warned risk, this quarter only
+const RESP = [
+  { k: "wait", n: "Watch and wait", d: "Spend nothing and rely on what you have.", c: 0, ok: () => true },
+  { k: "stock", n: "Build emergency stock now", d: "10 extra days at the buffer protecting this node.", c: 0.6, ok: () => true },
+  { k: "early", n: "Switch to the backup as soon as it strikes", d: "No waiting for the backup this quarter.", c: 0.5, ok: (n, s) => s.backup.share > 0 },
+  { k: "premium", n: "Pay a premium for extra alternative supply", d: "Backup covers 30 points more this quarter.", c: 1, ok: (n, s) => s.backup.share < 1 },
+  { k: "repair", n: "Book crews and spares in advance", d: "The failure lasts 40 percent less.", c: 0.7, ok: () => true }
 ];
 
-let G = null;
+let G = null, level = "steel", setupVals = {};
+const dm = () => G.model.settings.outputPerDay * G.model.settings.valuePerUnit;
+const money = v => { const a = Math.abs(v), s = v < 0 ? "minus Rs " : "Rs "; return a < 5e3 ? "Rs 0" : a < 1e7 ? s + (a / 1e5).toLocaleString("en-IN", { maximumFractionDigits: 1 }) + " lakh" : s + Math.round(a / 1e7).toLocaleString("en-IN") + " cr"; };
 function rng(seed) { let h = 1779033703 ^ seed.length; for (let i = 0; i < seed.length; i++) { h = Math.imul(h ^ seed.charCodeAt(i), 3432918353); h = h << 13 | h >>> 19; } return () => { h = Math.imul(h ^ h >>> 16, 2246822507); h = Math.imul(h ^ h >>> 13, 3266489909); h ^= h >>> 16; return (h >>> 0) / 4294967296; }; }
-const dayMargin = () => G.model.settings.outputPerDay * G.model.settings.valuePerUnit;
-const cr = v => Math.abs(v) < 5e3 ? "Rs 0" : Math.abs(v) < 1e7 ? "Rs " + (v / 1e5).toLocaleString("en-IN", { maximumFractionDigits: 1 }) + " lakh" : "Rs " + Math.round(v / 1e7).toLocaleString("en-IN") + " cr";
+function show(id) { ["lobby", "setup", "play", "res", "end"].forEach(s => $(s).style.display = s === id ? (s === "lobby" ? "grid" : "block") : "none"); window.scrollTo(0, 0); }
+function steps(el, i) { $(el).innerHTML = STEPS.map((s, j) => `<span class="${j === i ? "on" : ""}">${j + 1}. ${s}</span>`).join(""); }
 
-function newGame(level, name, seed) {
-  const base = clone(PRESETS[level]);
-  G = { level, name, seed, q: 0, model: clone(base), base, budget: 0, spent: 0, saved: 0, yourLoss: 0, baseLoss: 0, bought: [], hist: [], sel: null, plan: [] };
-  const r = rng(seed + level);
-  for (let q = 0; q < 8; q++) {
-    const season = q % 4 + 1, list = EVENTS[level];
-    const picks = [], count = r() < 0.35 ? 1 : 2;
-    for (let c = 0; c < count; c++) {
-      const w = list.map(e => (picks.indexOf(e) >= 0 ? 0 : e[4] * (e[3].indexOf(season) >= 0 ? 1 : 0.15)));
-      let t = r() * w.reduce((a, b) => a + b, 0), i = 0;
-      while (t > w[i]) { t -= w[i]; i++; }
-      picks.push(list[i]);
-    }
-    G.plan.push(picks.map(e => ({ node: e[0], lost: e[1], dur: Math.round(e[2] * (0.8 + r() * 0.5)), start: 5 + Math.floor(r() * 55), label: e[5] })));
+// ---------- setup ----------
+function renderSetup() {
+  steps("st1", 0);
+  const qs = SETUP[level];
+  qs.forEach(q => { if (setupVals[q[0]] == null) setupVals[q[0]] = q[6]; });
+  $("qs").innerHTML = qs.map(q => `<div class="q"><b>${esc(q[1])}</b><small>${q[2] === "%" ? "Percent" : "In " + esc(q[2])}. Typical: ${q[6].toLocaleString("en-IN")}</small><div class="in"><input type="range" id="r-${q[0]}" min="${q[3]}" max="${q[4]}" step="${q[5]}" value="${setupVals[q[0]]}" aria-label="${esc(q[1])}"><input type="number" id="v-${q[0]}" min="${q[3]}" max="${q[4]}" step="${q[5]}" value="${setupVals[q[0]]}" aria-label="${esc(q[1])} value"></div></div>`).join("");
+}
+$("qs").addEventListener("input", e => {
+  const id = e.target.id.slice(2), v = +e.target.value;
+  if (!SETUP[level].find(q => q[0] === id)) return;
+  setupVals[id] = v; $("r-" + id).value = v; $("v-" + id).value = v; $("setupErr").textContent = "";
+});
+
+function buildModel() {
+  const m = clone(PRESETS[level]);
+  SETUP[level].forEach(q => q[7](m, setupVals[q[0]]));
+  return m;
+}
+
+function newGame() {
+  if (level === "refinery" && setupVals.me + setupVals.ru > 100) { $("setupErr").textContent = "Middle East and Russia together cannot be more than 100 percent of crude."; return; }
+  const m = buildModel(), r = rng(G0.seed + level);
+  G = { level, name: G0.name, seed: G0.seed, q: 0, model: m, base: clone(m), budget: 0, spent: 0, profit: 0, pts: 0, bought: [], hist: [], sel: null, plan: [], resp: {} };
+  const list = RISKS[level];
+  for (let q = 0; q < Q; q++) {
+    const season = q + 1, picks = [];
+    const draw = () => {
+      const w = list.map(e => picks.indexOf(e) >= 0 ? 0 : e[4] * (e[3].indexOf(season) >= 0 ? 1 : 0.15));
+      let t = r() * w.reduce((a, b) => a + b, 0), i = 0; while (t > w[i]) { t -= w[i]; i++; } picks.push(list[i]);
+      const e = list[i]; return { node: e[0], lost: e[1], dur: Math.round(e[2] * (0.8 + r() * 0.5)), start: 8 + Math.floor(r() * 50), title: e[5], warn: e[6] };
+    };
+    const warned = [draw(), draw()];
+    const surprise = r() < 0.5 ? Object.assign(draw(), { surprise: true }) : null;
+    G.plan.push({ warned, surprise });
   }
-  G.budget = 4 * dayMargin();
-  $("intro").style.display = "none"; $("end").style.display = "none"; $("res").style.display = "none"; $("game").style.display = "block";
-  $("hLevel").textContent = LEVEL[level];
-  window.scrollTo(0, 0);
-  render();
+  G.budget = 4 * dm();
+  G.normal = 90 * dm();
+  renderPlay(); show("play"); save();
 }
 
-function risk() { return Engine.analyse(G.model, "sev"); }
-
-function render() {
-  const a = risk(); G.risk = a;
-  const byId = {}; a.results.forEach(r => byId[r.id] = r);
-  if (!G.sel || !byId[G.sel]) G.sel = a.ranked[0].id;
-  const m = G.model, stages = [];
-  m.nodes.forEach(n => { if (stages.indexOf(n.stage) < 0) stages.push(n.stage); });
+// ---------- play screen ----------
+function renderPlay() {
+  steps("st2", 1);
+  const a = Engine.analyse(G.model, "sev"), by = {}; a.results.forEach(r => by[r.id] = r);
+  if (!G.sel || !by[G.sel]) G.sel = a.ranked[0].id;
+  const m = G.model, stages = []; m.nodes.forEach(n => { if (stages.indexOf(n.stage) < 0) stages.push(n.stage); });
   const up = new Set(G.bought.map(b => b.node));
-  $("map").innerHTML = stages.map(s => `<div class="stage"><b>${esc(s)}</b><div class="chips">${m.nodes.filter(n => n.stage === s).map(n => {
-    const r = byId[n.id];
-    return `<button class="chip r-${r.band} ${n.id === G.sel ? "sel" : ""} ${up.has(n.id) ? "up" : ""}" data-n="${esc(n.id)}">${esc(n.name)}<small>${r.loss > 0 ? "Severe risk " + cr(r.loss) : "Covered"}</small></button>`;
-  }).join("")}</div></div>`).join("");
-  shop(byId[G.sel]);
-  $("hQ").textContent = (G.q + 1) + " of 8";
-  $("hBud").textContent = cr(G.budget);
-  $("hSaved").textContent = cr(G.saved);
-  $("hScore").textContent = score();
-  $("qTitle").textContent = `Quarter ${G.q + 1}: ${QN[G.q % 4]} ${G.q < 4 ? "year 1" : "year 2"}`;
-  const hint = { 1: "Summer: water and heat stress. Cyclone season can start in May.", 2: "Monsoon: mines, yards and warehouses flood, rail slows.", 3: "Cyclone season on the east coast. Rail rakes get tight.", 4: "Dry season. Demand peaks and supply chains run hot." }[G.q % 4 + 1];
-  $("qHint").textContent = hint + " Unspent budget carries over.";
+  $("map").innerHTML = stages.map(s => `<div class="stage"><b>${esc(s)}</b><div class="chips">${m.nodes.filter(n => n.stage === s).map(n => { const r = by[n.id];
+    return `<button class="chip r-${r.band} ${n.id === G.sel ? "sel" : ""} ${up.has(n.id) ? "up" : ""}" data-n="${esc(n.id)}">${esc(n.name)}<small>${r.loss > 0 ? "Severe risk " + money(r.loss) : "Covered"}</small></button>`; }).join("")}</div></div>`).join("");
+  $("top5").innerHTML = a.ranked.filter(r => r.loss > 0).slice(0, 5).map(r => `<li>${esc(r.name)}: ${money(r.loss)}, survives ${r.tts >= 999 ? "indefinitely" : r.tts.toFixed(1) + " days"}, recovers in ${Math.round(r.ttr)} days</li>`).join("") || "<li>No exposed node left.</li>";
+  shop(by[G.sel]);
+  brief();
+  $("hName").textContent = G.name; $("hQ").textContent = (G.q + 1) + " of " + Q;
+  $("hBud").textContent = money(G.budget - respCost()); $("hProfit").textContent = money(G.profit); $("hPts").textContent = Math.round(G.pts);
+  $("qTitle").textContent = `Quarter ${G.q + 1}, ${QN[G.q]}: risk brief`;
+  $("qHint").textContent = { 0: "Summer: heat, water stress, cyclones can start in May.", 1: "Monsoon: mines, yards and warehouses flood, rail slows.", 2: "Cyclone season on the east coast and tight rail rakes.", 3: "Dry season: demand peaks and chains run hot." }[G.q] + " Budget left includes the cost of the responses you have ticked.";
 }
+
+function respCost() { return Object.values(G.resp).reduce((a, k) => a + (RESP.find(x => x.k === k) || { c: 0 }).c * dm(), 0); }
+
+function brief() {
+  const p = G.plan[G.q];
+  $("brief").innerHTML = p.warned.map((e, i) => {
+    const n = node(G.model, e.node), s = G.model.scen[e.node], cur = G.resp[i] || "wait";
+    return `<div class="warn"><span class="tag">Early warning</span><h3>${esc(e.title)}</h3><p class="mute" style="margin:0 0 6px">${esc(e.warn)} Could hit ${esc(n.name.toLowerCase())}.</p>${RESP.filter(o => o.ok(n, s)).map(o => `<label class="opt"><input type="radio" name="w${i}" value="${o.k}" ${cur === o.k ? "checked" : ""}><span><b>${esc(o.n)}</b><small>${esc(o.d)}</small></span><span>${o.c ? money(o.c * dm()) : "Free"}</span></label>`).join("")}</div>`;
+  }).join("");
+}
+$("brief").addEventListener("change", e => {
+  if (e.target.type !== "radio") return;
+  const i = +e.target.name.slice(1), prev = G.resp[i] || "wait"; G.resp[i] = e.target.value;
+  if (respCost() > G.budget + 1) { G.resp[i] = prev; brief(); $("hBud").textContent = money(G.budget - respCost()); return; }
+  $("hBud").textContent = money(G.budget - respCost()); renderPlay(); save();
+});
 
 function shop(r) {
-  const m = G.model, n = m.nodes.find(x => x.id === r.id), s = m.scen[r.id];
+  const m = G.model, n = node(m, r.id), s = m.scen[r.id];
   $("sTitle").textContent = n.name;
   $("sSub").textContent = `${Engine.ARCH[n.arch]}. Severe case: ${s.sev.what.toLowerCase()}, ${Math.round(s.sev.lost * 100)}% lost for ${Math.round(s.sev.ttr)} days. Backup: ${s.backup.src.toLowerCase()}${s.backup.share > 0 ? `, ${Math.round(s.backup.share * 100)}% after ${Math.round(s.backup.sw)} days` : ""}.`;
-  $("sKv").innerHTML = `<div><span>Time to survive</span><b>${r.tts >= 999 ? "Safe" : r.tts.toFixed(1) + " d"}</b></div><div><span>Time to recover</span><b>${Math.round(r.ttr)} d</b></div><div><span>At risk (Severe)</span><b style="color:${r.loss > 0 ? "var(--red)" : "var(--grn)"}">${r.loss > 0 ? cr(r.loss) : "None"}</b></div>`;
-  const ests = Engine.mitigate(m, "sev", r.id);
-  $("sLev").innerHTML = LEVERS.filter(L => L.ok(n, s)).map(L => {
-    const cost = L.cost * dayMargin(), map = { stock: "stock", storage: "stock", fast: "fasterBackup", big: "biggerBackup", par: "parallel", rep: "repair" };
-    const e = ests.find(x => x.key === map[L.k]);
-    const gain = L.k === "storage" ? null : (e ? e.saved : 0);
-    return `<div class="lever"><div><b>${esc(L.n)}</b><small>${esc(L.d)} ${gain == null ? "" : gain > 0 ? "Cuts Severe risk here by about " + cr(gain) + "." : "No effect on the Severe case here."}</small></div><button data-l="${L.k}" ${cost > G.budget ? "disabled" : ""}>${cr(cost)}</button></div>`;
-  }).join("") || `<p class="mute">Nothing to buy for this node.</p>`;
-  $("bought").innerHTML = G.bought.length ? G.bought.map(b => `<li>Q${b.q}: ${esc(b.name)}, ${esc(b.lever)} (${cr(b.cost)})</li>`).join("") : `<li class="mute">Nothing yet.</li>`;
+  $("sKv").innerHTML = `<div><span>Time to survive</span><b>${r.tts >= 999 ? "Safe" : r.tts.toFixed(1) + " d"}</b></div><div><span>Time to recover</span><b>${Math.round(r.ttr)} d</b></div><div><span>At risk, severe</span><b style="color:${r.loss > 0 ? "var(--red)" : "var(--grn)"}">${r.loss > 0 ? money(r.loss) : "None"}</b></div>`;
+  const est = Engine.mitigate(m, "sev", r.id), avail = G.budget - respCost();
+  const rows = FIXES.filter(F => F.ok(n, s)).map(F => { const e = F.e ? est.find(x => x.key === F.e) : null; return { F, cost: F.c * dm(), gain: e ? e.saved : null }; });
+  const best = rows.filter(x => x.gain > 0).sort((a, b) => b.gain / b.cost - a.gain / a.cost)[0];
+  $("sLev").innerHTML = rows.map(x => `<div class="lever ${x === best ? "best" : ""}"><div><b>${esc(x.F.n)}</b><small>${esc(x.F.d)} ${x.gain == null ? "" : x.gain > 0 ? "Cuts severe risk here by about " + money(x.gain) + "." : "No effect on the severe case here."}${x === best ? " <span style='color:var(--grn)'>Best value here.</span>" : ""}</small></div><button data-f="${x.F.k}" ${x.cost > avail ? "disabled" : ""}>${money(x.cost)}</button></div>`).join("") || `<p class="mute">Nothing to buy for this node.</p>`;
+  $("bought").innerHTML = G.bought.length ? G.bought.map(b => `<li>Q${b.q}: ${esc(b.name)}, ${esc(b.what)} (${money(b.cost)})</li>`).join("") : "<li>Nothing yet.</li>";
+}
+
+function bufferFor(m, id) {
+  const r = Engine.analyse(m, "sev").results.find(x => x.id === id);
+  if (r && r.firstBuf && r.firstBuf.node && !r.firstBuf.free) return r.firstBuf.node;
+  const n = node(m, id); if (n.stockMax > 0) return id;
+  const via = (r && r.via) || []; for (const v of via.slice(1)) { const x = node(m, v); if (x && x.stockMax > 0) return v; }
+  return null;
 }
 
 function buy(k) {
-  const L = LEVERS.find(x => x.k === k), cost = L.cost * dayMargin();
-  if (cost > G.budget) return;
-  const m = G.model, n = m.nodes.find(x => x.id === G.sel), s = m.scen[G.sel];
-  if (k === "stock") { n.stockAvg += 7; n.stockLow += 7; n.stockMax = Math.max(n.stockMax, n.stockAvg + 1); }
+  const F = FIXES.find(x => x.k === k), cost = F.c * dm();
+  if (cost > G.budget - respCost()) return;
+  const m = G.model, n = node(m, G.sel), s = m.scen[G.sel];
+  if (k === "stock") { n.stockAvg += 7; n.stockLow += 7; n.stockMax = Math.max(n.stockMax + 7, n.stockAvg + 1); }
   if (k === "storage") n.stockMax = (n.stockMax || 0) + 7;
   if (k === "fast") s.backup.sw = Math.max(1, s.backup.sw / 2);
   if (k === "big") { if (!(s.backup.share > 0)) { s.backup.sw = Math.max(s.backup.sw || 0, 14); s.backup.src = "Second source"; } s.backup.share = Math.min(1, s.backup.share + 0.25); }
   if (k === "par") { s.typ.lost *= 2 / 3; s.sev.lost *= 2 / 3; }
   if (k === "rep") { s.typ.ttr *= 0.7; s.sev.ttr *= 0.7; }
-  G.budget -= cost; G.spent += cost;
-  G.bought.push({ q: G.q + 1, node: n.id, name: n.name, lever: L.n.toLowerCase(), cost });
-  render(); save();
+  G.budget -= cost; G.spent += cost; G.qSpend = (G.qSpend || 0) + cost;
+  G.bought.push({ q: G.q + 1, node: n.id, name: n.name, what: F.n.toLowerCase(), cost });
+  renderPlay(); save();
 }
 
-function fails(model, evs) {
-  return evs.map(e => { const s = model.scen[e.node]; const red = (model.scen[e.node].sev.lost / G.base.scen[e.node].sev.lost) || 1, rep = (model.scen[e.node].sev.ttr / G.base.scen[e.node].sev.ttr) || 1;
-    return { node: e.node, start: e.start, lost: Math.min(1, e.lost * red), dur: Math.max(1, Math.round(e.dur * rep)), share: s.backup.share, sw: s.backup.sw }; });
+// ---------- run a quarter ----------
+function failures(model, evs, resp, scale) {
+  return evs.map((e, i) => {
+    const s = model.scen[e.node], b0 = G.base.scen[e.node];
+    const lostF = scale ? (s.sev.lost / b0.sev.lost || 1) : 1, durF = scale ? (s.sev.ttr / b0.sev.ttr || 1) : 1;
+    const r = resp ? resp[i] : null;
+    let share = s.backup.share, sw = s.backup.sw, dur = e.dur * durF;
+    if (r === "early") sw = 0;
+    if (r === "premium") { share = Math.min(1, share + 0.3); if (!(s.backup.share > 0)) sw = Math.max(sw, 10); }
+    if (r === "repair") dur *= 0.6;
+    return { node: e.node, start: e.start, lost: Math.min(1, e.lost * lostF), dur: Math.max(1, Math.round(dur)), share, sw };
+  });
 }
 
 function runQuarter() {
-  const evs = G.plan[G.q];
-  const you = Engine.simulate(G.model, fails(G.model, evs), { horizon: 120 });
-  const raw = Engine.simulate(G.base, fails(G.base, evs), { horizon: 120 });
-  const yl = you.metrics.loss, bl = raw.metrics.loss;
-  G.yourLoss += yl; G.baseLoss += bl; G.saved += Math.max(0, bl - yl);
-  G.hist.push({ q: G.q + 1, events: evs.map(e => e.label), yours: yl, base: bl, spent: G.bought.filter(b => b.q === G.q + 1).reduce((a, b) => a + b.cost, 0) });
-  $("rTitle").textContent = `Quarter ${G.q + 1}: what happened`;
-  const ar = Engine.analyse(G.model, "sev"); const by = {}; ar.results.forEach(r => by[r.id] = r);
-  $("rEvents").innerHTML = evs.map(e => {
-    const node = G.model.nodes.find(n => n.id === e.node), st = you.status[e.node];
-    const hurt = yl > 0.05 * dayMargin();
-    return `<div class="ev ${hurt ? "" : "ok"}"><b>${esc(e.label)}</b><span class="mute">Day ${e.start}, about ${e.dur} days. Hits ${esc(node.name)}.</span></div>`;
-  }).join("");
-  const lowS = you.metrics.lowestService;
-  $("rBig").innerHTML = `<div><span>Your loss this quarter</span><b style="color:${yl > 0 ? "var(--red)" : "var(--grn)"}">${cr(yl)}</b></div><div><span>Unprotected plant would lose</span><b>${cr(bl)}</b></div><div><span>Lowest output</span><b>${Math.round(you.metrics.lowest * 100)}%</b></div><div><span>Customers served at worst</span><b>${Math.round(lowS * 100)}%</b></div>`;
-  drawCurve(you.rec.plant, raw.rec.plant, evs);
-  $("rDebrief").innerHTML = debrief(you, raw, evs);
-  $("game").style.display = "none"; $("res").style.display = "block"; window.scrollTo(0, 0);
-  G.q++; G.budget += G.q < 8 ? 4 * dayMargin() : 0;
-  $("nextBtn").textContent = G.q < 8 ? "Next quarter" : "See the final score";
-  save();
-}
-
-function debrief(you, raw, evs) {
+  const p = G.plan[G.q], evs = p.warned.concat(p.surprise ? [p.surprise] : []);
+  const resp = evs.map((e, i) => i < p.warned.length ? (G.resp[i] || "wait") : null);
+  const you = clone(G.model);
+  resp.forEach((r, i) => { if (r === "stock") { const b = bufferFor(you, evs[i].node); if (b) { const n = node(you, b); n.stockAvg += 10; n.stockLow += 10; n.stockMax = Math.max(n.stockMax + 10, n.stockAvg + 1); } } });
+  const ys = Engine.simulate(you, failures(you, evs, resp, true), { horizon: H });
+  const bs = Engine.simulate(G.base, failures(G.base, evs, null, false), { horizon: H });
+  const rc = respCost(), spend = (G.qSpend || 0) + rc;
+  G.budget -= rc; G.spent += rc;
+  const yl = ys.metrics.loss, bl = bs.metrics.loss;
+  const profit = G.normal - yl - spend;
+  const s0 = Math.min(...evs.map(e => e.start)), s1 = Math.min(H, Math.max(...evs.map(e => e.start + e.dur)) + 10);
+  const win = ys.rec.plant.slice(s0 - 1, s1), resil = win.reduce((a, b) => a + Math.min(1, b), 0) / Math.max(1, win.length);
+  const svc = ys.rec.service.reduce((a, b) => a + Math.min(1, b), 0) / ys.rec.service.length;
+  const netDays = (bl - yl - spend) / dm();
+  const pProfit = Math.max(0, Math.min(100, 50 + 5 * netDays)), pRes = resil * 100, pSvc = svc * 100;
+  const pts = 0.4 * pRes + 0.3 * pSvc + 0.3 * pProfit;
+  G.profit += profit; G.pts += pts;
+  G.hist.push({ q: G.q + 1, events: evs.map(e => (e.surprise ? "Surprise: " : "") + e.title), spend, loss: yl, base: bl, profit, resil, svc, pts, netDays });
+  steps("st3", 2);
+  $("rTitle").textContent = `Quarter ${G.q + 1}, ${QN[G.q]}: results`;
+  $("rEvents").innerHTML = evs.map((e, i) => `<div class="ev"><span class="tag">${e.surprise ? "Surprise, no warning" : "Warned risk"}</span><b>${esc(e.title)}</b><span class="mute">Day ${e.start}, about ${e.dur} days. Hits ${esc(node(G.model, e.node).name.toLowerCase())}.${resp[i] ? " Your response: " + esc(RESP.find(x => x.k === resp[i]).n.toLowerCase()) + "." : ""}</span></div>`).join("");
+  $("rBig").innerHTML = `<div><span>Profit this quarter</span><b>${money(profit)}</b><span>Normal: ${money(G.normal)}</span></div><div><span>Output loss</span><b style="color:${yl > 0 ? "var(--red)" : "var(--grn)"}">${money(yl)}</b><span>Unprotected: ${money(bl)}</span></div><div><span>Resilience kept</span><b>${Math.round(pRes)}%</b><span>output during the disruption</span></div><div><span>Customers served</span><b>${Math.round(pSvc)}%</b><span>of demand</span></div><div><span>Quarter points</span><b style="color:var(--amb)">${Math.round(pts)}</b><span>out of 100</span></div>`;
+  drawCurve(ys.rec.plant, bs.rec.plant, evs);
   const lines = [];
-  const m = you.metrics;
-  if (m.lostDays < 0.05) lines.push("<b>Your plant rode it out.</b> Stock and backups covered the gap until the failed node was back.");
-  else lines.push(`<b>The plant was hit after ${m.timeToImpact == null ? "a while" : m.timeToImpact + " days"}</b> and lost the equivalent of ${m.lostDays.toFixed(1)} days of output.`);
-  if (you.firstOut) lines.push(`The first stock to run dry was <b>${esc(you.firstOut.name)}</b> on day ${you.firstOut.day}.`);
-  const saved = raw.metrics.loss - m.loss;
-  if (saved > 0.05 * dayMargin()) lines.push(`Your upgrades saved about <b>${cr(saved)}</b> against an unprotected plant.`);
-  evs.forEach(e => {
-    const opts = Engine.mitigate(G.model, "sev", e.node).filter(o => o.saved > 0);
-    const node = G.model.nodes.find(n => n.id === e.node);
-    if (opts[0] && m.lostDays >= 0.05) lines.push(`For ${esc(node.name.toLowerCase())}, the strongest fix would be: ${esc(opts[0].name.toLowerCase())}.`);
-  });
-  const top = Engine.analyse(G.model, "sev").ranked[0];
-  if (top && top.loss > 0) lines.push(`Biggest exposure left in your plant: <b>${esc(top.name)}</b>, ${cr(top.loss)} in a Severe case.`);
-  return lines.join(" ");
+  lines.push(ys.metrics.lostDays < 0.05 ? "<b>Your plant rode it out.</b>" : `<b>Output dropped ${ys.metrics.timeToImpact == null ? "late" : ys.metrics.timeToImpact === 0 ? "the moment the first failure struck" : ys.metrics.timeToImpact + " days after the first failure"}</b> and you lost the equivalent of ${ys.metrics.lostDays.toFixed(1)} days of output.`);
+  if (ys.firstOut && ys.firstOut.day <= s1) lines.push(`The first stock to run dry was ${esc(ys.firstOut.name.toLowerCase())} on day ${ys.firstOut.day}.`);
+  if (bl - yl > 0.05 * dm()) lines.push(`Your fixes and responses saved about ${money(bl - yl)} against your unprotected chain, for ${money(spend)} spent this quarter.`);
+  else if (spend > 0.05 * dm()) lines.push(`You spent ${money(spend)} this quarter, but the events did not reach what you protected.`);
+  if (p.surprise) lines.push(`The surprise (${esc(p.surprise.title.toLowerCase())}) is why permanent fixes matter: no one warned you.`);
+  const top = Engine.analyse(G.model, "sev").ranked[0]; if (top && top.loss > 0) lines.push(`Biggest exposure left: <b>${esc(top.name)}</b>, ${money(top.loss)} in a severe case.`);
+  $("rDebrief").innerHTML = lines.join(" ");
+  $("rScore").innerHTML = `<thead><tr><th>Measure</th><th>What it means</th><th class="n">Result</th><th class="n">Weight</th><th class="n">Points</th></tr></thead><tbody>
+    <tr><td>Resilience</td><td>Average output at the constraint from the first failure until 10 days after the last one ends</td><td class="n">${Math.round(pRes)}%</td><td class="n">40%</td><td class="n">${(0.4 * pRes).toFixed(1)}</td></tr>
+    <tr><td>Customer service</td><td>Share of customer demand delivered over the quarter</td><td class="n">${Math.round(pSvc)}%</td><td class="n">30%</td><td class="n">${(0.3 * pSvc).toFixed(1)}</td></tr>
+    <tr><td>Money</td><td>Loss avoided against your unprotected chain, minus what you spent, in days of margin. 50 points for breaking even, 5 per day gained or lost</td><td class="n">${netDays >= 0 ? "+" : ""}${netDays.toFixed(1)} days</td><td class="n">30%</td><td class="n">${(0.3 * pProfit).toFixed(1)}</td></tr>
+    <tr><td><b>Total</b></td><td></td><td></td><td></td><td class="n"><b>${pts.toFixed(1)}</b></td></tr></tbody>`;
+  G.q++; G.resp = {}; G.qSpend = 0;
+  if (G.q < Q) G.budget += 4 * dm();
+  $("nextBtn").textContent = G.q < Q ? "Next quarter" : "See the year score";
+  show("res"); save();
 }
 
 function drawCurve(a, b, evs) {
-  const svg = $("curve"), W = svg.clientWidth || 600, H = 260, L = 40, R = 10, T = 10, B = 26;
-  const x = d => L + (d - 1) / 119 * (W - L - R), y = v => T + (1 - Math.min(1.08, v) / 1.08) * (H - T - B);
+  const svg = $("curve"), W = svg.clientWidth || 600, Hh = 260, L = 40, R = 10, T = 10, B = 26;
+  const x = d => L + (d - 1) / (H - 1) * (W - L - R), y = v => T + (1 - Math.min(1.08, v) / 1.08) * (Hh - T - B);
   const ln = arr => arr.map((v, i) => (i ? "L" : "M") + x(i + 1).toFixed(1) + " " + y(v).toFixed(1)).join(" ");
   const g = [0, 0.5, 1].map(v => `<line x1="${L}" x2="${W - R}" y1="${y(v)}" y2="${y(v)}" stroke="#323943"/><text x="${L - 6}" y="${y(v) + 4}" text-anchor="end" font-size="12" fill="#9aa3ad">${v * 100}%</text>`).join("");
-  const xt = [1, 30, 60, 90, 120].map(d => `<text x="${x(d)}" y="${H - 6}" font-size="12" fill="#9aa3ad" text-anchor="${d === 1 ? "start" : d === 120 ? "end" : "middle"}">day ${d}</text>`).join("");
-  const band = evs.map(e => `<rect x="${x(e.start)}" y="${T}" width="${Math.max(2, x(Math.min(120, e.start + e.dur)) - x(e.start))}" height="${H - T - B}" fill="#e5484d" opacity=".1"/>`).join("");
-  svg.setAttribute("viewBox", `0 0 ${W} ${H}`);
+  const xt = [1, 30, 60, 90, 120].map(d => `<text x="${x(d)}" y="${Hh - 6}" font-size="12" fill="#9aa3ad" text-anchor="${d === 1 ? "start" : d === 120 ? "end" : "middle"}">day ${d}</text>`).join("");
+  const band = evs.map(e => `<rect x="${x(e.start)}" y="${T}" width="${Math.max(2, x(Math.min(H, e.start + e.dur)) - x(e.start))}" height="${Hh - T - B}" fill="${e.surprise ? "#e5484d" : "#f2a900"}" opacity=".1"/>`).join("");
+  svg.setAttribute("viewBox", `0 0 ${W} ${Hh}`);
   svg.innerHTML = band + g + xt + `<path d="${ln(b)}" fill="none" stroke="#6b7480" stroke-width="2" stroke-dasharray="5 4"/><path d="${ln(a)}" fill="none" stroke="#f2a900" stroke-width="3"/>`;
   G.lastCurve = [a, b, evs];
 }
 
-function score() {
-  const net = G.saved - G.spent;
-  return Math.round(net / dayMargin() * 10);
-}
-
-function finish() {
-  $("res").style.display = "none"; $("end").style.display = "block"; window.scrollTo(0, 0);
-  const s = score(), pctSaved = G.baseLoss > 0 ? 1 - G.yourLoss / G.baseLoss : 1;
-  const grade = s >= 60 ? "A" : s >= 25 ? "B" : s >= 0 ? "C" : s >= -25 ? "D" : "E";
+// ---------- year end and leaderboard ----------
+async function finish() {
+  steps("st3", 3); show("end");
+  const s = Math.round(G.pts), grade = s >= 330 ? "A" : s >= 300 ? "B" : s >= 260 ? "C" : s >= 220 ? "D" : "E";
   $("eGrade").textContent = grade;
-  $("eTitle").textContent = `${G.name}, two years done`;
-  $("eText").innerHTML = `You spent <b>${cr(G.spent)}</b> and avoided <b>${cr(G.saved)}</b> of loss, cutting the damage by <b>${Math.round(pctSaved * 100)}%</b> against an unprotected plant. Score ${s} (avoided loss minus spending, per day of plant margin). ${grade <= "B" ? "You found the weak links before they broke." : "Look at which nodes kept turning red: the cheapest fix is usually stock or a pre-agreed backup at the one bottleneck."}`;
-  $("eTable").innerHTML = `<thead><tr><th>Quarter</th><th>Events</th><th class="n">Spent</th><th class="n">Your loss</th><th class="n">Unprotected loss</th></tr></thead><tbody>` + G.hist.map(h => `<tr><td>${h.q}</td><td>${h.events.map(esc).join("; ")}</td><td class="n">${cr(h.spent)}</td><td class="n">${cr(h.yours)}</td><td class="n">${cr(h.base)}</td></tr>`).join("") + "</tbody>";
-  let board = [];
-  try { board = JSON.parse(localStorage.getItem("chainshock-board") || "[]"); } catch (e) {}
-  board.push({ name: G.name, level: G.level, seed: G.seed, score: s, grade, when: new Date().toLocaleDateString("en-IN") });
-  board.sort((a, b) => b.score - a.score); board = board.slice(0, 10);
-  try { localStorage.setItem("chainshock-board", JSON.stringify(board)); } catch (e) {}
-  $("eBoard").innerHTML = `<thead><tr><th>Name</th><th>Plant</th><th>Game code</th><th class="n">Score</th><th>Grade</th><th>Date</th></tr></thead><tbody>` + board.map(b => `<tr><td>${esc(b.name)}</td><td>${esc(LEVEL[b.level] || b.level)}</td><td>${esc(b.seed)}</td><td class="n">${b.score}</td><td>${esc(b.grade)}</td><td>${esc(b.when)}</td></tr>`).join("") + "</tbody>";
-  G.done = true; save();
+  $("eTitle").textContent = `${G.name}: ${s} points out of 400`;
+  const avgR = G.hist.reduce((a, h) => a + h.resil, 0) / G.hist.length;
+  $("eText").innerHTML = `Profit for the year ${money(G.profit)} against a normal ${money(G.normal * Q)}. You spent ${money(G.spent)} on resilience. Average resilience kept during disruptions: ${Math.round(avgR * 100)}%.`;
+  $("eTable").innerHTML = `<thead><tr><th>Quarter</th><th>Events</th><th class="n">Spent</th><th class="n">Output loss</th><th class="n">Profit</th><th class="n">Resilience</th><th class="n">Service</th><th class="n">Points</th></tr></thead><tbody>` +
+    G.hist.map(h => `<tr><td>${h.q}</td><td>${h.events.map(esc).join("; ")}</td><td class="n">${money(h.spend)}</td><td class="n">${money(h.loss)}</td><td class="n">${money(h.profit)}</td><td class="n">${Math.round(h.resil * 100)}%</td><td class="n">${Math.round(h.svc * 100)}%</td><td class="n">${Math.round(h.pts)}</td></tr>`).join("") +
+    `<tr><td><b>Year</b></td><td></td><td class="n">${money(G.spent)}</td><td class="n">${money(G.hist.reduce((a, h) => a + h.loss, 0))}</td><td class="n">${money(G.profit)}</td><td class="n">${Math.round(avgR * 100)}%</td><td class="n"></td><td class="n"><b>${s}</b></td></tr></tbody>`;
+  if (!G.posted) {
+    const rec = { name: G.name, game_code: G.seed, industry: G.level, score: s, profit_cr: Math.round(G.profit / 1e5) / 100, resilience: Math.round(avgR * 100), grade };
+    G.posted = true; save();
+    let local = []; try { local = JSON.parse(localStorage.getItem("chainshock2-board") || "[]"); } catch (e) {}
+    local.push(Object.assign({ when: new Date().toLocaleDateString("en-IN") }, rec)); try { localStorage.setItem("chainshock2-board", JSON.stringify(local)); } catch (e) {}
+    await Board.post(rec);
+  }
+  showBoard();
 }
 
-let level = "steel";
-$("levels").addEventListener("click", e => { const b = e.target.closest(".lv"); if (!b) return; level = b.dataset.l; [...$("levels").children].forEach(x => x.setAttribute("aria-pressed", x === b)); });
-$("startBtn").addEventListener("click", () => newGame(level, ($("pname").value || "Plant head").trim(), ($("seed").value || "IIMU2026").trim().toUpperCase()));
-$("map").addEventListener("click", e => { const c = e.target.closest(".chip"); if (!c) return; G.sel = c.dataset.n; render(); if (innerWidth < 900) $("shop").scrollIntoView({ behavior: "smooth" }); });
-$("sLev").addEventListener("click", e => { const b = e.target.closest("button[data-l]"); if (b) buy(b.dataset.l); });
-$("runBtn").addEventListener("click", runQuarter);
-$("runTop").addEventListener("click", runQuarter);
-$("nextBtn").addEventListener("click", () => { if (G.q >= 8) return finish(); $("res").style.display = "none"; $("game").style.display = "block"; window.scrollTo(0, 0); render(); });
-$("restart").addEventListener("click", () => { G = null; save(); $("game").style.display = "none"; $("res").style.display = "none"; $("end").style.display = "none"; $("intro").style.display = "grid"; });
-$("again").addEventListener("click", () => { $("end").style.display = "none"; $("intro").style.display = "grid"; window.scrollTo(0, 0); });
+async function showBoard() {
+  $("lbTitle").textContent = `Leaderboard: game code ${G.seed}, ${LEVEL[G.level]}`;
+  let rows = await Board.list(G.seed, G.level), shared = rows !== null;
+  if (!shared) { try { rows = JSON.parse(localStorage.getItem("chainshock2-board") || "[]").filter(r => r.game_code === G.seed && r.industry === G.level); } catch (e) { rows = []; } }
+  rows.sort((a, b) => b.score - a.score || b.profit_cr - a.profit_cr);
+  $("lbNote").textContent = shared ? "Shared leaderboard: every player using this game code and plant." : "This leaderboard lives in this browser only. Ask your instructor to switch on the shared leaderboard (see README).";
+  $("eBoard").innerHTML = `<thead><tr><th>Rank</th><th>Player</th><th class="n">Points</th><th class="n">Profit (Rs cr)</th><th class="n">Resilience</th><th>Grade</th></tr></thead><tbody>` + rows.slice(0, 50).map((r, i) => `<tr ${r.name === G.name && r.score === Math.round(G.pts) ? 'style="color:var(--amb)"' : ""}><td>${i + 1}</td><td>${esc(r.name)}</td><td class="n">${esc(r.score)}</td><td class="n">${esc((+r.profit_cr).toLocaleString("en-IN"))}</td><td class="n">${esc(r.resilience)}%</td><td>${esc(r.grade)}</td></tr>`).join("") + "</tbody>";
+}
+
+// ---------- events ----------
+let G0 = {};
+$("levels").addEventListener("click", e => { const b = e.target.closest(".lv"); if (!b) return; level = b.dataset.l; setupVals = {}; [...$("levels").children].forEach(x => x.setAttribute("aria-pressed", x === b)); });
+$("pname").addEventListener("input", () => $("lobbyErr").textContent = "");
+$("toSetup").addEventListener("click", () => {
+  const name = $("pname").value.trim(); if (!name) { $("lobbyErr").textContent = "Enter your name or team name first."; $("pname").focus(); return; }
+  G0 = { name, seed: ($("seed").value.trim() || "IIMU2026").toUpperCase() }; renderSetup(); show("setup");
+});
+$("back1").addEventListener("click", () => show("lobby"));
+$("toPlay").addEventListener("click", newGame);
+$("map").addEventListener("click", e => { const c = e.target.closest(".chip"); if (!c) return; G.sel = c.dataset.n; renderPlay(); if (innerWidth < 900) $("shop").scrollIntoView({ behavior: "smooth" }); });
+$("sLev").addEventListener("click", e => { const b = e.target.closest("button[data-f]"); if (b) buy(b.dataset.f); });
+$("runBtn").addEventListener("click", runQuarter); $("runTop").addEventListener("click", runQuarter);
+$("nextBtn").addEventListener("click", () => { if (G.q >= Q) return finish(); renderPlay(); show("play"); });
+$("again").addEventListener("click", () => { G = null; save(); show("lobby"); });
+$("refreshLb").addEventListener("click", showBoard);
 new ResizeObserver(() => { if (G && G.lastCurve && $("res").style.display === "block") drawCurve(...G.lastCurve); }).observe($("curve"));
 
-function save() { try { localStorage.setItem("chainshock-game", JSON.stringify(G)); } catch (e) {} }
+function save() { try { localStorage.setItem("chainshock2-game", JSON.stringify(G)); } catch (e) {} }
 const hot = window.claude && window.claude.hot;
 if (hot) hot.snapshot(() => ({ G }));
 function start(d) {
-  let s = d && d.G;
-  if (!s) { try { s = JSON.parse(localStorage.getItem("chainshock-game") || "null"); } catch (e) {} }
-  if (s && !s.done && s.plan) { G = s; $("intro").style.display = "none"; $("game").style.display = "block"; $("hLevel").textContent = LEVEL[G.level]; render(); }
+  let s = d && d.G; if (!s) { try { s = JSON.parse(localStorage.getItem("chainshock2-game") || "null"); } catch (e) {} }
+  if (s && s.plan) { G = s; level = G.level; if (G.q >= Q) finish(); else { renderPlay(); show("play"); } }
 }
 if (hot && hot.ready) hot.ready(start); else start(hot && hot.data ? hot.data : {});
 }
