@@ -72,7 +72,7 @@ td.n,th.n{text-align:right;font-variant-numeric:tabular-nums}
       <p class="mute" style="margin:4px 0 0">Starting data is made up test data modelled on Indian plants; change it to match yours. Everything is calculated in your browser. <a href="simulator.html" style="color:var(--amb)">Open the full model</a>.</p>
     </div>
     <ol class="how" aria-label="How to play">
-      <li><span><b>Describe your chain</b><span>Answer about 11 questions on stock, suppliers and backups. The game builds your chain and shows its bottlenecks.</span></span></li>
+      <li><span><b>Describe your chain</b><span>Answer about 15 questions on your plant, stock, suppliers and backups. The game builds your chain and shows its bottlenecks.</span></span></li>
       <li><span><b>Invest your budget</b><span>Each quarter, buy permanent fixes: more stock, storage, dual sourcing, spare capacity, spares. Watch the bottleneck move.</span></span></li>
       <li><span><b>Read the risk brief</b><span>Early warnings arrive. For each one, choose a response, from waiting to paying for an early backup.</span></span></li>
       <li><span><b>Run the quarter</b><span>The warned risks strike, sometimes with a surprise. See your output day by day against your own unprotected chain.</span></span></li>
@@ -244,6 +244,10 @@ const SETUP = {
     ["slab", "Slab yard space before it is full", "days", 2, 20, 1, 7, (m, v) => { const n = node(m, "N6b"); n.stockMax = Math.max(v, n.stockAvg + 0.5); }],
     ["o2", "Liquid oxygen storage", "hours", 1, 48, 1, 4, (m, v) => setStock(m, "S2", v / 24, 0.9, 1.2)],
     ["road", "Share of rail loads road can carry in a rake shortage", "%", 0, 60, 5, 20, (m, v) => m.scen.N3b.backup.share = v / 100],
+    ["coke", "Coke stock kept at the blast furnaces", "days", 1, 10, 0.5, 4, (m, v) => setStock(m, "N5a", v, 0.7, 1.75)],
+    ["conv", "Converters in the steel melt shop", "count", 1, 5, 1, 3, (m, v) => { m.scen.N6a.typ.lost = 1 / v; }],
+    ["slabs", "Share of slabs you could sell to other rollers if the hot strip mill stops", "%", 0, 60, 5, 20, (m, v) => m.scen.N7a.backup.share = v / 100],
+    ["hsm", "Days to repair a major hot strip mill breakdown with the spares you hold", "days", 3, 30, 1, 10, (m, v) => { m.scen.N7a.typ.ttr = v; m.scen.N7a.sev.ttr = Math.max(v, v * 4.5); }],
     ["fg", "Finished steel stock at plant and stockyards", "days", 3, 45, 1, 20, (m, v) => { setStock(m, "N8", Math.min(5, v / 4)); setStock(m, "N9", v - Math.min(5, v / 4)); }]
   ],
   refinery: [
@@ -257,6 +261,9 @@ const SETUP = {
     ["cat", "Catalyst and chemical stock", "days", 10, 180, 5, 60, (m, v) => setStock(m, "K1", v)],
     ["prod", "Product tank stock at the refinery", "days", 2, 30, 1, 8, (m, v) => setStock(m, "B1", v)],
     ["depot", "Product stock at depots", "days", 2, 40, 1, 10, (m, v) => setStock(m, "D3", v)],
+    ["cdu", "Crude distillation units running", "count", 1, 3, 1, 1, (m, v) => { m.scen.U1.typ.lost = 0.5 / v; m.scen.U1.sev.lost = 1 / v; }],
+    ["inter", "Intermediate tank stock between the units", "days", 0, 10, 0.5, 3, (m, v) => setStock(m, "U2", v, 0.65, 2)],
+    ["h2d", "Days to get merchant hydrogen flowing", "days", 1, 30, 1, 10, (m, v) => m.scen.U6.backup.sw = v],
     ["pipe", "Share of pipeline volume road and rail could carry", "%", 0, 100, 5, 40, (m, v) => m.scen.D2.backup.share = v / 100]
   ],
   pharma: [
@@ -270,6 +277,11 @@ const SETUP = {
     ["exc", "Excipient stock", "days", 5, 120, 5, 45, (m, v) => setStock(m, "W2", v)],
     ["pack", "Packaging material stock", "days", 5, 90, 5, 30, (m, v) => setStock(m, "W3", v)],
     ["fg", "Finished goods at the plant warehouse", "days", 5, 90, 5, 30, (m, v) => setStock(m, "G1", v)],
+    ["lines", "Compression lines running", "count", 1, 8, 1, 3, (m, v) => { m.scen.F2.typ.lost = 1 / v; m.scen.F2.sev.lost = Math.min(1, 2 / v); }],
+    ["glines", "Granulation lines running", "count", 1, 6, 1, 2, (m, v) => { m.scen.F1.typ.lost = 1 / v; m.scen.F1.sev.lost = Math.min(1, 2 / v); }],
+    ["wip", "Granule and bulk tablet stock between the plant steps", "days", 0, 12, 0.5, 5, (m, v) => { setStock(m, "F1", v * 0.4, 0.5, 2); setStock(m, "F2", v * 0.6, 0.65, 2); }],
+    ["cmo", "Months to bring an approved contract manufacturer online", "months", 1, 12, 1, 2, (m, v) => { m.scen.F1.backup.sw = v * 30; m.scen.F2.backup.sw = v * 30; }],
+    ["cmoS", "Share of your output the contract manufacturer could make", "%", 0, 100, 5, 30, (m, v) => { ["F1", "F2"].forEach(id => { const b = m.scen[id].backup; b.share = v / 100; b.src = v > 0 ? "Approved contract manufacturer" : "None"; }); }],
     ["trade", "Stock with forwarding agents and distributors", "days", 5, 90, 5, 35, (m, v) => { setStock(m, "C1", v * 0.43); setStock(m, "C2", v * 0.57); }]
   ]
 };
